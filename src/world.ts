@@ -50,6 +50,8 @@ export class World {
   /** The stone being pressed, and how far. */
   public pressing: { stone: StoneId | null; progress: number } = { stone: null, progress: 0 }
   public tool: Tool = 'raise'
+  /** On a screen, wind or frost is being drawn now. */
+  public isPainting = false
   public story = new Story()
   /** True once someone sets the cold by hand; the story then leaves it alone. */
   private hasChosenCold = false

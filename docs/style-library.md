@@ -98,7 +98,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 - Round and upright, with big expressive eyes, worried brows and a tuft. *Liked: "pengiuns is great and cute"*
 - Six moods: curious, brave, stuck, scared, cold, joyful. The **eyes, brows and body** tell you which, never words.
-- Comes to a patient hand and flinches from a fast one.
+- Follows an open hand held low over the mountain, by any way it can walk, and hurries if you get ahead. Only a really sudden hand frightens it. A hand that is busy with a power leads nowhere. *Asked for: "should follow the hand more easily"*
 
 ## Sound
 
@@ -151,5 +151,6 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 Newest first.
 
+- **2026-12-26** Tried again on the Quest: "she like it so far". Asked for: the bird should follow the hand more easily.
 - **2026-12-26** Asked for: solid hands, better water, storm and ice that fade, resizing with the rings, more story, and a narrator with a Finnish accent. Built, not yet tried on the Quest.
 - **2026-12-26** Sound, straight crystals and steadier placing tried on the Quest: "it all works well music is perfect". 66 frames a second on average, between 54 and 72. The mountain stayed put. Next: more between the sky and the hand.

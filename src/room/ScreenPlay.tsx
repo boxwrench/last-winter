@@ -22,7 +22,6 @@ export function ScreenPlay({ world, place }: {
   const [shaping, setShaping] = useState(false)
   const held = useRef(0)
   const v = useMemo(() => ({ inverse: new THREE.Matrix4(), hit: new THREE.Vector3(), frosted: new THREE.Vector3() }), [])
-  const painting = useRef(false)
 
   useEffect(() => {
     camera.position.set(0, 1.42, 1.35)
@@ -42,7 +41,7 @@ export function ScreenPlay({ world, place }: {
     const stroke = world.strokes[0]
     const up = () => {
       stroke.end()
-      painting.current = false
+      world.isPainting = false
       world.power.charge[0] = 0
       setShaping(false)
     }
@@ -62,7 +61,7 @@ export function ScreenPlay({ world, place }: {
     world.cursors[0].set(v.hit.x, v.hit.z, stroke.shape ? 2.5 : 4, stroke.shape ? 2 : over ? 1 : 0)
     const dt = Math.min(delta, 0.05)
     world.storm.update(dt, world.story.callsStorm, STILL)
-    if (painting.current && over) {
+    if (world.isPainting && over) {
       if (world.tool === 'wind') {
         world.touches.blow(v.hit.x, v.hit.z, dt)
         world.mind.notice(v.hit.x, v.hit.z)
@@ -86,7 +85,7 @@ export function ScreenPlay({ world, place }: {
     raycaster.setFromCamera(pointer.copy(event.pointer), camera)
     if (!aim()) return
     if (world.tool !== 'raise') {
-      painting.current = true
+      world.isPainting = true
       if (world.tool === 'frost') freeze()
       setShaping(true)
       return

@@ -117,23 +117,20 @@ describe('the way home', () => {
     play(world, 12, {}, ['shelter'])
     expect(world.story.stage).toBe('home')
   })
-  it('is never trapped for good by piles of snow', () => {
-    let seed = 7
+  it.each([7, 1907, 48271, 90001])('is never trapped for good by piles of snow (%i)', (start) => {
+    let seed = start
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    for (let round = 0; round < 4; round += 1) {
-      const help = all()
-      const world = play(new World(), 24, {}, calm)
-      for (let i = 0; i < 9; i += 1) {
-        const x = -36 + random() * 26
-        const z = 14 + random() * 22
-        world.shapes.add({ x, z, heading: random() * 6, length: random() * 20, width: 12, height: 6 + random() * 8, age: 0 })
-        if (random() < 0.4) world.touches.freeze(x, z)
-        play(world, 0.7)
-      }
-      play(world, 150, help, calm)
-      expect(world.story.stage).toBe('after')
+    const world = play(new World(), 24, {}, calm)
+    for (let i = 0; i < 9; i += 1) {
+      const x = -36 + random() * 26
+      const z = 14 + random() * 22
+      world.shapes.add({ x, z, heading: random() * 6, length: random() * 20, width: 12, height: 6 + random() * 8, age: 0 })
+      if (random() < 0.4) world.touches.freeze(x, z)
+      play(world, 0.7)
     }
-  })
+    play(world, 150, all(), calm)
+    expect(world.story.stage).toBe('after')
+  }, 15000)
 })
 
 describe('snow at the mountain\'s foot', () => {

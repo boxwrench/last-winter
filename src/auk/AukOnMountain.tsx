@@ -29,7 +29,7 @@ export function AukOnMountain({ world }: { readonly world: World }) {
   useEffect(() => () => auk.dispose(), [auk])
   const s = useMemo(() => ({
     pose: poseFor('curious', 0), time: 0, y: null as number | null,
-    was: [null, null] as (THREE.Vector3 | null)[], hand: new THREE.Vector3(), tip: new THREE.Vector3(), mouse: null as THREE.Vector2 | null, eye: new THREE.Vector3(), up: new THREE.Vector3(),
+    speed: [0, 0], was: [null, null] as (THREE.Vector3 | null)[], hand: new THREE.Vector3(), tip: new THREE.Vector3(), mouse: null as THREE.Vector2 | null, eye: new THREE.Vector3(), up: new THREE.Vector3(),
     level: new THREE.Vector3(0, 1, 0),
   }), [])
 
@@ -42,16 +42,19 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     if (!table?.visible || delta <= 0) return
     s.time += delta
     const heightAt = (x: number, z: number) => field.getHeight(x, z)
-    const hands: { x: number; y: number; z: number; speed: number }[] = []
+    const hands: { x: number; y: number; z: number; speed: number; busy: boolean }[] = []
     world.hands.forEach((hand, i) => {
       if (!hand.tracked) {
         s.was[i] = null
+        s.speed[i] = 0
         return
       }
       const { x, y, z } = table.worldToLocal(s.hand.copy(hand.point))
       const speed = s.was[i] ? s.was[i].distanceTo(s.hand) / delta : 0
+      // Smoothed for the bird, so a jitter in the tracking does not frighten it.
+      s.speed[i] += (speed - s.speed[i]) * (1 - Math.exp(-delta * 18))
       s.was[i] = (s.was[i] ?? new THREE.Vector3()).copy(s.hand)
-      hands.push({ x, y, z, speed })
+      hands.push({ x, y, z, speed: s.speed[i], busy: hand.pinching })
       const tip = table.worldToLocal(s.tip.copy(hand.tip))
       const away = Math.min(...[s.hand, tip].map((spot) => Math.hypot(spot.x - mind.x, spot.y - (s.y ?? 0) - TALL * 0.55, spot.z - mind.z)))
       if (away < TALL * 1.15) rubbed += Math.min(speed * delta, 2.5)
@@ -59,7 +62,7 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     // On a screen, the mouse on the snow stands in for a hand.
     if (hands.length === 0 && world.cursors[0].w > 0) {
       const { x, y: z } = world.cursors[0]
-      hands.push({ x, y: heightAt(x, z) + 5, z, speed: 0 })
+      hands.push({ x, y: heightAt(x, z) + 5, z, speed: 0, busy: world.cursors[0].w === 2 || world.isPainting })
       if (s.mouse && Math.hypot(x - mind.x, z - mind.z) < TALL * 1.3) rubbed += Math.min(Math.hypot(x - s.mouse.x, z - s.mouse.y), 2.5)
       s.mouse = (s.mouse ?? new THREE.Vector2()).set(x, z)
     }

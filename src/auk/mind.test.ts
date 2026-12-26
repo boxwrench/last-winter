@@ -35,6 +35,54 @@ describe('what the auk feels', () => {
     live(mind, 12, { hands: [target] })
     expect(Math.hypot(mind.x - target.x, mind.z - target.z)).toBeLessThan(12)
   })
+  it('follows a moving hand all the way, round whatever is in between', () => {
+    const mind = new AukMind(flat)
+    const hand = { x: mind.x, y: 25, z: 30, speed: 20 }
+    // A wall across the straight line, open toward the front.
+    const heightAt = (x: number, z: number) => 5 + 15 * Math.max(0, Math.min(1, (6 - Math.abs(x)) / 4)) * Math.max(0, Math.min(1, (32 - z) / 4))
+    for (let t = 0; t < 12; t += 1 / 60) {
+      hand.x = Math.min(24, hand.x + 8 / 60)
+      hand.z = 22
+      mind.update(1 / 60, { ...quiet, hands: [hand], heightAt })
+    }
+    expect(Math.hypot(mind.x - 24, mind.z - 22)).toBeLessThan(9)
+  })
+  it('follows on its way home too, but not a busy or forgotten hand', () => {
+    const start = new AukMind(flat)
+    const beside = (busy: boolean) => [{ x: start.x - 2, y: 10, z: 40, speed: 0, busy }]
+    const led = new AukMind(flat)
+    live(led, 3, { leg: 'gap', hands: beside(false) })
+    expect(led.z).toBeGreaterThan(30)
+    const busy = new AukMind(flat)
+    live(busy, 3, { leg: 'gap', hands: beside(true) })
+    expect(busy.x).toBeGreaterThan(start.x + 10)
+    live(led, 12, { leg: 'gap', hands: beside(false) })
+    expect(led.arrived).toBe(true)
+  })
+  it('can be led about on the real mountain', () => {
+    const world = new World()
+    const { mind, field } = world
+    const heightAt = (x: number, z: number) => field.getHeight(x, z)
+    const hand = { x: mind.x, y: 0, z: mind.z, speed: 15 }
+    for (const [x, z] of [[-38, 20], [-34, 32], [-24, 34], [-22, 20], [-30, 24]]) {
+      for (let t = 0; t < 5; t += 1 / 60) {
+        const far = Math.hypot(x - hand.x, z - hand.z)
+        const step = Math.min(far, 8 / 60)
+        if (far > 0.01) {
+          hand.x += ((x - hand.x) / far) * step
+          hand.z += ((z - hand.z) / far) * step
+        }
+        hand.y = heightAt(hand.x, hand.z) + 12
+        mind.update(1 / 60, { ...quiet, hands: [hand], heightAt, isWater: (a, b) => world.isWater(a, b) })
+      }
+      expect(Math.hypot(mind.x - x, mind.z - z)).toBeLessThan(10)
+    }
+  })
+  it('is not frightened by an ordinary moving hand', () => {
+    const mind = new AukMind(flat)
+    live(mind, 1, { hands: [{ x: mind.x + 14, y: 12, z: mind.z, speed: 110 }] })
+    expect(mind.mood).not.toBe('scared')
+  })
   it('stops at a wall of snow and asks for help', () => {
     const mind = new AukMind(flat)
     const wall = mind.x + 8
