@@ -119,7 +119,7 @@ run('phone-sized screen has no errors', async () => {
   await page.close()
 })
 
-run('quest: pretend headset: place, raise with a bare hand, lose the hand, leave, return', async () => {
+run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the hand, leave, return', async () => {
   const { page, errors } = await open('quest', { width: 1200, height: 800 })
   // An impatient second press must not ask for a second session.
   await page.evaluate(() => {
@@ -129,36 +129,54 @@ run('quest: pretend headset: place, raise with a bare hand, lose the hand, leave
   })
   await page.waitForTimeout(1500)
   check(!(await page.isVisible('[role=alert]')), `pressing twice: ${await page.textContent('[role=alert]').catch(() => '')}`)
-  const pinch = (value) => page.evaluate((v) => {
-    window.quest.hands.right.updatePinchValue(v)
-  }, value)
+  const pinch = (value) => page.evaluate((v) => window.quest.hands.right.updatePinchValue(v), value)
+  /** Puts the right pinch point at a spot given in mountain units. */
+  const reach = async (x, y, z) => {
+    await page.evaluate(([x, y, z]) => {
+      const { world, place } = window.__winter
+      const { point } = world.hands[1]
+      const [tx, ty, tz] = place(x, y, z)
+      const { position } = window.quest.hands.right
+      position.set(position.x + tx - point.x, position.y + ty - point.y, position.z + tz - point.z)
+    }, [x, y, z])
+    await page.waitForTimeout(150)
+  }
   await page.evaluate(() => {
     const { quest } = window
     quest.primaryInputMode = 'hand'
     quest.position.set(0, 1.45, 0.4)
     quest.quaternion.set(-0.34, 0, 0, 0.94)
-    quest.hands.right.position.set(0.1, 0.75, -0.2)
   })
-  await page.waitForTimeout(800)
-  await pinch(1)
-  await page.waitForTimeout(600)
-  check(await page.evaluate(() => Math.max(...window.__winter.world.field.raised)) === 0, 'the placing pinch also raised snow')
-  await pinch(0)
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: `${SHOTS}/quest-placed.png` })
+  // It appears by itself, with no pinch needed, even though no table is found here.
+  await page.waitForTimeout(2600)
+  const middle = () => page.evaluate(() => window.__winter.place(0, 0, 0))
+  const first = await middle()
+  check(first[1] > 0.5 && first[1] < 0.9, `the mountain appeared at height ${first[1]}`)
 
-  // Bring the pinch point to the snow, wherever the mountain went.
+  // Take hold of the right ring and carry it.
+  await reach(47, 8, 64)
+  check(await page.evaluate(() => window.__winter.world.handleGlow[1]) === 1, 'the ring did not light up for a near hand')
+  await pinch(1)
+  await page.waitForTimeout(200)
+  await page.screenshot({ path: `${SHOTS}/quest-carry.png` })
+  const held = await middle()
   await page.evaluate(() => {
-    const { world, inRoom } = window.__winter
-    const { point } = world.hands[1]
-    const [x, y, z] = inRoom(0, 14)
     const { position } = window.quest.hands.right
-    position.set(position.x + x - point.x, position.y + y + 0.02 - point.y, position.z + z - point.z)
+    position.set(position.x + 0.2, position.y - 0.1, position.z + 0.1)
   })
   await page.waitForTimeout(200)
+  await pinch(0)
+  await page.waitForTimeout(200)
+  const after = await middle()
+  const moved = after.map((value, i) => value - held[i])
+  check(Math.hypot(moved[0] - 0.2, moved[1] + 0.1, moved[2] - 0.1) < 0.03, `carrying by 0.2, -0.1, 0.1 moved it ${moved.map((m) => m.toFixed(3))}`)
+  check(await page.evaluate(() => Math.max(...window.__winter.world.field.raised)) === 0, 'carrying also raised snow')
+  await page.screenshot({ path: `${SHOTS}/quest-placed.png` })
+
+  await reach(0, await page.evaluate(() => window.__winter.world.field.getHeight(0, 14)) + 3, 14)
   const aimed = await page.evaluate(() => window.__winter.world.cursors[1].w === 1)
   check(aimed, `the hand never found the snow: ${await page.evaluate(() => JSON.stringify({
-    hand: window.__winter.world.hands[1], snow: window.__winter.inRoom(0, 14), cursor: window.__winter.world.cursors[1],
+    hand: window.__winter.world.hands[1], snow: window.__winter.place(0, 0, 14), cursor: window.__winter.world.cursors[1],
   }))}`)
   await pinch(1)
   await page.waitForTimeout(300)

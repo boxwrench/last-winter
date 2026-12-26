@@ -4,7 +4,7 @@ import * as THREE from 'three'
 export const STONES = [
   { id: 'colder', label: 'Colder', x: -25 },
   { id: 'again', label: 'Start again', x: 0 },
-  { id: 'move', label: 'Move', x: 25 },
+  { id: 'here', label: 'Bring here', x: 25 },
 ] as const
 export type StoneId = (typeof STONES)[number]['id']
 

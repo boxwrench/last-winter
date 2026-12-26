@@ -6,8 +6,8 @@ declare global {
     __winter?: {
       world: World
       drawn: (x: number, z: number) => number
-      /** Where a spot on the snow is in the room, in metres. */
-      inRoom: (x: number, z: number) => number[]
+      /** Where a spot in mountain units is in the room, in metres. */
+      place: (x: number, y: number, z: number) => number[]
       isSettled: () => boolean
     }
   }

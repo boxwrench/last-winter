@@ -37,7 +37,7 @@ export function Mountain({ world }: { readonly world: World }) {
     window.__winter = {
       world,
       drawn: (x, z) => parts.buffer.read(gl, x, z),
-      inRoom: (x, z) => mesh.current!.localToWorld(new THREE.Vector3(x, world.field.getHeight(x, z), z)).toArray(),
+      place: (x, y, z) => mesh.current!.localToWorld(new THREE.Vector3(x, y, z)).toArray(),
       isSettled: () => settling.current <= 0,
     }
   }, [gl, parts, world])

@@ -26,6 +26,8 @@ export class World {
   public readonly hands: readonly [HandState, HandState] = [createHand(), createHand()]
   /** How smoothly the headset is drawing, readable while playing. */
   public readonly stats = new FrameStats()
+  /** For each carrying ring: 0 at rest, 1 a hand is near, 2 held. */
+  public readonly handleGlow = [0, 0]
   public cold = 0
   public coldTarget: number = COLD_STEPS[0]
   /** Counts fresh starts, so the drawn snow knows to clear itself. */
