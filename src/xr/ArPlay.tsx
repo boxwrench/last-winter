@@ -5,7 +5,6 @@ import { readHands } from '../hands/readHands'
 import { SIZE } from '../mountain/mountainMap'
 import { stoneAt, type StoneId } from '../room/Stones'
 import type { World } from '../world'
-import type { FrameStats } from './frameStats'
 import { insideOutline, mountainWidth } from './placement'
 
 /** Room for the hands to look before settling on their height instead of a found table. */
@@ -14,15 +13,14 @@ const USUAL_TABLE = 0.74
 
 interface Props {
   readonly world: World
-  readonly stats: FrameStats
   /** Holds the mountain; this moves it onto the table. */
   readonly place: React.RefObject<THREE.Group | null>
 }
 
 /** Runs the headset session: places the mountain, then lets both hands shape it. */
-export function ArPlay({ world, stats, place }: Props) {
+export function ArPlay({ world, place }: Props) {
   const { gl, camera } = useThree()
-  const { hands } = world
+  const { hands, stats } = world
   const v = useMemo(() => ({
     eye: new THREE.Vector3(), look: new THREE.Vector3(), hit: new THREE.Vector3(), best: new THREE.Vector3(),
     local: new THREE.Vector3(), matrix: new THREE.Matrix4(), inverse: new THREE.Matrix4(),
@@ -146,14 +144,16 @@ export function ArPlay({ world, stats, place }: Props) {
 
       if (!hand.pinching) s.held[i] = false
       const { x, y, z } = v.local.copy(hand.point).applyMatrix4(v.inverse)
-      const reachable = world.canReach(x, y, z)
-      if (hand.pinched && !s.held[i] && reachable) {
+      const grip = world.gripAt(x, y, z)
+      if (hand.pinched && !s.held[i] && grip === 'near') {
         stroke.begin(x, z, y)
         const source = [...frame.session.inputSources].find((input) => input.handedness === (i === 0 ? 'left' : 'right'))
         source?.gamepad?.hapticActuators?.[0]?.pulse(0.5, 60)
       } else if (hand.pinching) stroke.move(x, z, y)
       else stroke.end()
-      cursor.set(x, z, stroke.shape === null ? 2.4 : 1.4, reachable && !s.placing ? 0.8 : 0)
+      const strength = s.placing ? 0 : stroke.shape !== null ? 2 : grip === 'near' ? 1 : grip === 'far' ? 0.4 : 0
+      // The ring closes in with the fingers, so you can see a pinch about to take hold.
+      cursor.set(x, z, 5.5 - 3 * hand.closeness, strength)
     })
   })
   return null

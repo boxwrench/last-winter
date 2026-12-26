@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { isPinching } from './pinch'
+import { isPinching, pinchCloseness } from './pinch'
 
 export interface HandState {
   tracked: boolean
@@ -8,13 +8,15 @@ export interface HandState {
   readonly point: THREE.Vector3
   /** The tip that touches the carved stones. */
   readonly tip: THREE.Vector3
+  /** 0 open to 1 pinched. */
+  closeness: number
   pinching: boolean
   /** True only on the frame a pinch or trigger pull begins. */
   pinched: boolean
 }
 
 export const createHand = (): HandState => ({
-  tracked: false, isHand: false, point: new THREE.Vector3(), tip: new THREE.Vector3(), pinching: false, pinched: false,
+  tracked: false, isHand: false, point: new THREE.Vector3(), tip: new THREE.Vector3(), closeness: 0, pinching: false, pinched: false,
 })
 
 const thumb = new THREE.Vector3()
@@ -38,7 +40,9 @@ export function readHands(frame: XRFrame, space: XRReferenceSpace, hands: readon
       thumb.copy(thumbPose.transform.position as unknown as THREE.Vector3)
       hand.tip.copy(fingerPose.transform.position as unknown as THREE.Vector3)
       hand.point.lerpVectors(thumb, hand.tip, 0.5)
-      now = isPinching(was, thumb.distanceTo(hand.tip))
+      const gap = thumb.distanceTo(hand.tip)
+      hand.closeness = pinchCloseness(gap)
+      now = isPinching(was, gap)
       hand.isHand = true
     } else {
       const pose = frame.getPose(source.targetRaySpace, space)
@@ -49,6 +53,7 @@ export function readHands(frame: XRFrame, space: XRReferenceSpace, hands: readon
       hand.point.add(position as unknown as THREE.Vector3)
       hand.tip.copy(hand.point)
       now = source.gamepad?.buttons[0]?.pressed ?? false
+      hand.closeness = source.gamepad?.buttons[0]?.value ?? 0
       hand.isHand = false
     }
     seen[index] = true

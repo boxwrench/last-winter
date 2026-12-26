@@ -104,6 +104,10 @@ run('cold: the room turns blue over seconds', async () => {
   check(await page.evaluate(() => window.__winter.world.cold) < 0.6, 'the cold jumped')
   await page.waitForFunction(() => window.__winter.world.cold === 1)
   await page.screenshot({ path: `${SHOTS}/screen-coldest.png` })
+  await page.mouse.move(600, 120)
+  for (let i = 0; i < 12; i += 1) await page.mouse.wheel(0, -400)
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `${SHOTS}/screen-close.png` })
   check(errors.length === 0, errors.join('\n'))
   await page.close()
 })
@@ -152,7 +156,7 @@ run('quest: pretend headset: place, raise with a bare hand, lose the hand, leave
     position.set(position.x + x - point.x, position.y + y + 0.02 - point.y, position.z + z - point.z)
   })
   await page.waitForTimeout(200)
-  const aimed = await page.evaluate(() => window.__winter.world.cursors[1].w > 0)
+  const aimed = await page.evaluate(() => window.__winter.world.cursors[1].w === 1)
   check(aimed, `the hand never found the snow: ${await page.evaluate(() => JSON.stringify({
     hand: window.__winter.world.hands[1], snow: window.__winter.inRoom(0, 14), cursor: window.__winter.world.cursors[1],
   }))}`)

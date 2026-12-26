@@ -63,7 +63,7 @@ export function ScreenPlay({ world, place }: {
   useFrame((_, delta) => {
     const over = aim()
     const stroke = world.strokes[0]
-    world.cursors[0].set(v.hit.x, v.hit.z, stroke.shape ? 1.4 : 2.4, over ? 0.8 : 0)
+    world.cursors[0].set(v.hit.x, v.hit.z, stroke.shape ? 2.5 : 4, stroke.shape ? 2 : over ? 1 : 0)
     if (stroke.shape === null) return
     held.current += Math.min(delta, 0.05) * LIFT_SPEED
     stroke.move(over ? v.hit.x : stroke.shape.x, over ? v.hit.z : stroke.shape.z, held.current)

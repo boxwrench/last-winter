@@ -5,9 +5,14 @@ import { RaiseStroke } from './hands/raiseStroke'
 import { insideEdge } from './mountain/mountainMap'
 import { ShapeQueue } from './snow/ShapeQueue'
 import { SnowField } from './snow/SnowField'
+import { FrameStats } from './xr/frameStats'
 
-/** How far above the snow a hand can be and still take hold of it, in mountain units. */
-const REACH = 14
+/** How far above the snow a hand can take hold of it, in mountain units: about 30 cm. */
+const REACH = 36
+/** From this high the mark on the snow shows faintly, to guide the hand in. */
+const SHOWS_FROM = 60
+
+export type Grip = 'none' | 'far' | 'near'
 
 /** Everything that changes while playing. Components move and draw it. */
 export class World {
@@ -15,17 +20,22 @@ export class World {
   public readonly field = new SnowField()
   /** One stroke per hand. The mouse uses the first. */
   public readonly strokes = [new RaiseStroke(this.shapes), new RaiseStroke(this.shapes)]
-  /** Where each hand points on the snow: x, z, ring size, how visible. */
+  /** The mark each hand makes on the snow: x, z, ring size, and 0 hidden, 0.4 too high, 1 in reach, 2 holding. */
   public readonly cursors = [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)]
   /** Left and right, as last seen by the headset. */
   public readonly hands: readonly [HandState, HandState] = [createHand(), createHand()]
+  /** How smoothly the headset is drawing, readable while playing. */
+  public readonly stats = new FrameStats()
   public cold = 0
   public coldTarget: number = COLD_STEPS[0]
   /** Counts fresh starts, so the drawn snow knows to clear itself. */
   public starts = 0
 
-  public canReach(x: number, y: number, z: number): boolean {
-    return insideEdge(x, z) > 1 && y - this.field.getHeight(x, z) < REACH
+  /** Whether a hand here could take hold of the snow below it. */
+  public gripAt(x: number, y: number, z: number): Grip {
+    if (!(insideEdge(x, z) > 1)) return 'none'
+    const above = y - this.field.getHeight(x, z)
+    return above < REACH ? 'near' : above < SHOWS_FROM ? 'far' : 'none'
   }
 
   public colder(): void {

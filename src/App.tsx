@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { ColdRoom } from './cold/ColdRoom'
 import { FrostOnTable } from './cold/FrostOnTable'
+import { HandMark } from './hands/HandMark'
 import { HandCutout } from './hands/HandCutout'
 import { PretendRoom } from './room/PretendRoom'
 import { ScreenPlay } from './room/ScreenPlay'
@@ -11,20 +12,19 @@ import { Stones } from './room/Stones'
 import { Mountain } from './snow/Mountain'
 import { World } from './world'
 import { ArPlay } from './xr/ArPlay'
-import { FrameStats, type RunReport } from './xr/frameStats'
+import type { RunReport } from './xr/frameStats'
 import { xrStore } from './xr/store'
 
-function Scene({ world, stats, onReport }: {
+function Scene({ world, onReport }: {
   readonly world: World
-  readonly stats: FrameStats
   readonly onReport: (report: RunReport | null) => void
 }) {
   const inHeadset = useXR((xr) => xr.session !== undefined)
   const place = useRef<THREE.Group>(null)
   useEffect(() => {
     if (!inHeadset) return
-    return () => onReport(stats.report())
-  }, [inHeadset, onReport, stats])
+    return () => onReport(world.stats.report())
+  }, [inHeadset, onReport, world])
   return (
     <>
       {!inHeadset && <PretendRoom />}
@@ -34,14 +34,13 @@ function Scene({ world, stats, onReport }: {
         <FrostOnTable />
         {inHeadset && <Stones />}
       </group>
-      {inHeadset ? <><HandCutout /><ArPlay world={world} stats={stats} place={place} /></> : <ScreenPlay world={world} place={place} />}
+      {inHeadset ? <><HandCutout /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
     </>
   )
 }
 
 export function App() {
   const world = useMemo(() => new World(), [])
-  const stats = useMemo(() => new FrameStats(), [])
   const [report, setReport] = useState<RunReport | null>(null)
   const [cold, setCold] = useState(world.coldTarget * 100)
   const starting = useRef(false)
@@ -77,7 +76,7 @@ export function App() {
         gl={{ alpha: true, antialias: true }}
       >
         <XR store={xrStore}>
-          <Scene world={world} stats={stats} onReport={setReport} />
+          <Scene world={world} onReport={setReport} />
         </XR>
       </Canvas>
       <div className="panel">

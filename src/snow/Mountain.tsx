@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { SEGMENTS } from '../mountain/mountainMap'
 import type { World } from '../world'
 import { createMountainTexture, createSlopeTexture } from './gpu'
+import { createFrieze } from './frieze'
 import { createMountainMaterial } from './mountainMaterial'
 import { SnowBuffer } from './SnowBuffer'
 import { SnowShadow } from './SnowShadow'
@@ -22,7 +23,7 @@ export function Mountain({ world }: { readonly world: World }) {
       slope,
       buffer: new SnowBuffer(),
       shadow: new SnowShadow(mountain),
-      material: createMountainMaterial(mountain, slope),
+      material: createMountainMaterial(mountain, slope, createFrieze()),
       geometry: new THREE.PlaneGeometry(1, 1, SEGMENTS, SEGMENTS),
     }
   }, [])
@@ -85,6 +86,7 @@ export function Mountain({ world }: { readonly world: World }) {
     uniforms.uTime.value += dt
     uniforms.uCold.value = world.cold
     uniforms.uCursor.value = world.cursors
+    world.cursors.forEach(({ x, y }, i) => { uniforms.uCursorHeight.value[i] = world.field.getHeight(x, y) })
   })
 
   return <mesh ref={mesh} geometry={parts.geometry} material={parts.material} frustumCulled={false} />
