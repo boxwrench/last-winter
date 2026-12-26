@@ -6,6 +6,8 @@ set -euo pipefail
 from=$1
 to="$(cd "$(dirname "$0")/.." && pwd)/public/sounds"
 mkdir -p "$to"
+# room-wind is the blizzard heard through walls (low-passed at 420 Hz), and chirp-curious is the
+# start of chirp-happy played lower; both were cut before this step.
 # Loudness each kind of clip is brought to, so the mix in src/sound/mix.ts means something.
 one_off() { ffmpeg -v error -y -i "$from/$1.wav" -af "silenceremove=start_periods=1:start_threshold=-55dB,loudnorm=I=$2:TP=-2:LRA=11" -ar 48000 -c:a libopus -b:a 112k "$to/$1.ogg"; }
 loop() {
@@ -15,8 +17,8 @@ loop() {
   fade=$(awk -v l="$length" 'BEGIN { print (l < 8) ? 0.5 : 2 }')
   body=$(awk -v l="$length" -v f="$fade" 'BEGIN { print l - f }')
   ffmpeg -v error -y -i "$from/$1.wav" -filter_complex \
-    "[0]asplit=3[a][b][c];[a]atrim=$body:$length,asetpts=PTS-STARTPTS[tail];[b]atrim=0:$fade,asetpts=PTS-STARTPTS[head];[c]atrim=$fade:$body,asetpts=PTS-STARTPTS[middle];[tail][head]acrossfade=d=$fade:c1=qsin:c2=qsin[join];[join][middle]concat=n=2:v=0:a=1,volume=$2[out]" \
-    -map "[out]" -ar 48000 -c:a libopus -b:a "$3" "$to/$1.ogg"
+    "[0]asplit=3[a][b][c];[a]atrim=$body:$length,asetpts=PTS-STARTPTS[tail];[b]atrim=0:$fade,asetpts=PTS-STARTPTS[head];[c]atrim=$fade:$body,asetpts=PTS-STARTPTS[middle];[tail][head]acrossfade=d=$fade:c1=qsin:c2=qsin[join];[join][middle]concat=n=2:v=0:a=1,volume=$2,alimiter=limit=0.8:level=false[out]" \
+    -map "[out]" -ar 48000 -ac 2 -c:a libopus -b:a "$3" "$to/$1.ogg"
 }
 gain_to() { # decibels that bring a clip to a loudness, without squashing it
   ffmpeg -hide_banner -i "$from/$1.wav" -af ebur128 -f null - 2>&1 | awk -v want="$2" '/Integrated loudness/ { found = 1 } found && /I:/ { gain = want - $2; if (gain > 24) gain = 24; print gain "dB"; exit }'
