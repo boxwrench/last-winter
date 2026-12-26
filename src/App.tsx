@@ -1,0 +1,95 @@
+import { Canvas } from '@react-three/fiber'
+import { useXR, useXRSessionModeSupported, XR } from '@react-three/xr'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { ColdRoom } from './cold/ColdRoom'
+import { FrostOnTable } from './cold/FrostOnTable'
+import { HandCutout } from './hands/HandCutout'
+import { PretendRoom } from './room/PretendRoom'
+import { ScreenPlay } from './room/ScreenPlay'
+import { Stones } from './room/Stones'
+import { Mountain } from './snow/Mountain'
+import { World } from './world'
+import { ArPlay } from './xr/ArPlay'
+import { FrameStats, type RunReport } from './xr/frameStats'
+import { xrStore } from './xr/store'
+
+function Scene({ world, stats, onReport }: {
+  readonly world: World
+  readonly stats: FrameStats
+  readonly onReport: (report: RunReport | null) => void
+}) {
+  const inHeadset = useXR((xr) => xr.session !== undefined)
+  const place = useRef<THREE.Group>(null)
+  useEffect(() => {
+    if (!inHeadset) return
+    return () => onReport(stats.report())
+  }, [inHeadset, onReport, stats])
+  return (
+    <>
+      {!inHeadset && <PretendRoom />}
+      <ColdRoom world={world} inHeadset={inHeadset} />
+      <group ref={place}>
+        <Mountain world={world} />
+        <FrostOnTable />
+        {inHeadset && <Stones />}
+      </group>
+      {inHeadset ? <><HandCutout /><ArPlay world={world} stats={stats} place={place} /></> : <ScreenPlay world={world} place={place} />}
+    </>
+  )
+}
+
+export function App() {
+  const world = useMemo(() => new World(), [])
+  const stats = useMemo(() => new FrameStats(), [])
+  const [report, setReport] = useState<RunReport | null>(null)
+  const [cold, setCold] = useState(world.coldTarget * 100)
+  const [problem, setProblem] = useState('')
+  const canUseAr = useXRSessionModeSupported('immersive-ar')
+
+  const enter = async () => {
+    setProblem('')
+    try {
+      await xrStore.enterAR()
+    } catch (error) {
+      setProblem(`The headset would not start: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  return (
+    <>
+      <Canvas
+        flat
+        dpr={[1, 2]}
+        camera={{ fov: 45, near: 0.05, far: 40, position: [0, 1.42, 1.35] }}
+        gl={{ alpha: true, antialias: true }}
+      >
+        <XR store={xrStore}>
+          <Scene world={world} stats={stats} onReport={setReport} />
+        </XR>
+      </Canvas>
+      <div className="panel">
+        {canUseAr && <button id="enter" onClick={enter}>Put it on my table</button>}
+        <label htmlFor="cold">Cold
+          <input
+            id="cold" type="range" min="0" max="100" value={cold}
+            onChange={(event) => {
+              setCold(+event.target.value)
+              world.coldTarget = +event.target.value / 100
+            }}
+          />
+        </label>
+        <button id="again" onClick={() => world.startAgain()}>Start again</button>
+        {canUseAr
+          ? <p>Look at your table and pinch to place the mountain. Then pinch the snow and lift.</p>
+          : <p>Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
+        {report && (
+          <p id="report">
+            Last headset run: {report.fps.toFixed(0)} frames a second, {(report.late * 100).toFixed(1)}% late, over {report.seconds.toFixed(0)} seconds.
+          </p>
+        )}
+        {problem && <p role="alert">{problem}</p>}
+      </div>
+    </>
+  )
+}

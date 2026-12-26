@@ -32,24 +32,24 @@
 ### 1. Project and mountain
 Files: `package.json`, config, `src/mountain/mountainMap.ts` + test.
 Produces `MOUNTAIN_MAP` (RGBA: height, unused, distance inside edge, sea), `MOUNTAIN_SLOPE`, `mountainHeight(x, z)`, `insideEdge(x, z)`.
-- [ ] Tests: peak 48 to 58 units; height 0 outside the edge; sea lies flat at the front; edge is not a circle or a square.
+- [x] Tests: peak 48 to 58 units; height 0 outside the edge; sea lies flat at the front; edge is not a circle or a square.
 
 ### 2. Snow you can raise
 Files: `src/snow/*`, `src/rendering/renderTargetState.ts` (from SnowVR, without its scrolling window, brushes and rider).
 Produces `SnowShape {x, z, heading, length, width, height, age}`, `ShapeQueue`, `SnowField.getHeight(x, z)`, `SnowBuffer`, `<Snow>`.
-- [ ] Tests: applying a shape twice changes nothing; never above the cap; sliding neither makes nor loses snow; a mound settles to 38 degrees or less.
-- [ ] Browser test: drawn and walked snow agree within 0.6 units after settling.
+- [x] Tests: applying a shape twice changes nothing; never above the cap; sliding neither makes nor loses snow; a mound settles to 38 degrees or less.
+- [x] Browser test: drawn and walked snow agree within 0.6 units after settling.
 
 ### 3. Hands
 Files: `src/hands/pinch.ts`, `raiseStroke.ts`, `readHands.ts`, `HandCutout.tsx`.
 Produces `isPinching(was, metres)`, `RaiseStroke.begin/move/end`, `readHands(frame, space)`.
-- [ ] Tests: pinch closes at 2 cm and opens at 3.5 cm; lifting makes it taller; dragging makes a ramp; it never shrinks; a lost hand ends it.
+- [x] Tests: pinch closes at 2 cm and opens at 3.5 cm; lifting makes it taller; dragging makes a ramp; it never shrinks; a lost hand ends it.
 
 ### 4. The cold room and AR
 Files: `src/cold/*`, `src/room/*`, `src/xr/*`, `src/App.tsx`.
-- [ ] Tests: cold eases over seconds and tops out at 0.8 blue; a point in a table outline is found; mountain width is clamped to 0.6 to 1 m.
-- [ ] Browser test: desktop runs without errors; an emulated AR session starts, places the mountain, raises snow and ends without errors.
+- [x] Tests: cold eases over seconds and tops out at 0.8 blue; a point in a table outline is found; mountain width is clamped to 0.6 to 1 m.
+- [x] Browser test: desktop runs without errors; an emulated AR session starts, places the mountain, raises snow and ends without errors.
 
 ### 5. Hand over
-- [ ] `npm run validate` and `npm run test:browser` pass; look at screenshots; README says how to try it on the Quest.
+- [x] `npm run validate` and `npm run test:browser` pass; look at screenshots; README says how to try it on the Quest.
 - [ ] **Stop. The owner tries it on the Quest 3 before anything else is built.**

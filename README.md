@@ -1,0 +1,29 @@
+# The Last Winter
+
+A mixed-reality rescue game for Quest 3. So far: **step one**, a small mountain on your real table whose snow you raise by hand, in a room that turns cold.
+
+Design: `docs/superpowers/specs/`. Some snow and rendering code began in SnowVR (MIT).
+
+## On a computer
+
+    npm install
+    npm run dev
+
+Open http://localhost:5175. Hold on the snow to raise it, drag to draw a ramp, drag the room to look around.
+
+## On a Quest 3, over USB
+
+1. Put the headset on and accept **Allow USB debugging**.
+2. With `npm run dev` running: `adb reverse tcp:5175 tcp:5175`
+3. In the Quest browser open http://localhost:5175 and choose **Put it on my table**.
+4. Look at your table and pinch to place the mountain. Pinch the snow and lift to raise it; pinch and drag for a ramp.
+5. Touch the stones with a fingertip: **Colder**, **Start again**, **Move**.
+
+If the mountain floats or sinks, touch **Move**, rest your hand on the table, wait 3 seconds, and pinch. After you leave, the page shows how smoothly it ran.
+
+## Checks
+
+    npm run validate       # rules, types and build
+    npm run test:browser   # plays it on a screen and in a pretend Quest, side by side
+
+A pretend Quest cannot say how it feels or how fast a real one runs it.
