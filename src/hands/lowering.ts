@@ -2,6 +2,8 @@ const MEANS_IT = 0.12
 const LASTS = 2
 /** Metres a second down at which a hand lost from sight is taken to have dropped. */
 const FALLING = 0.6
+/** Metres above the limit within which that counts. */
+const NEARLY = 0.35
 
 /** Notices a hand let drop towards the floor. It must come up again before the next. */
 export class Lowering {
@@ -10,6 +12,7 @@ export class Lowering {
   private left = 0
   private last: number | null = null
   private speed = 0
+  private height = 0
 
   /** `y` is null when the hand is out of sight. True while the ice should rise. */
   public update(delta: number, y: number | null, limit: number): boolean {
@@ -21,7 +24,8 @@ export class Lowering {
       this.low = y < limit ? this.low + delta : 0
     } else this.low = 0
     this.last = y
-    const dropped = this.low > MEANS_IT || (y === null && wasSeen && this.speed < -FALLING)
+    if (y !== null) this.height = y
+    const dropped = this.low > MEANS_IT || (y === null && wasSeen && this.speed < -FALLING && this.height < limit + NEARLY)
     if (this.armed && dropped) {
       this.armed = false
       this.left = LASTS

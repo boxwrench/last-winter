@@ -289,11 +289,10 @@ run('storm: pretend headset: a raised left hand calls a blizzard, a pinch blows 
   await page.evaluate(() => window.quest.hands.left.updatePinchValue(0))
   await page.waitForTimeout(200)
   await left(-0.3, -0.95, -0.2)
-  await page.evaluate(() => window.quest.quaternion.set(-0.24, 0.2, 0.05, 0.95).normalize())
   await page.waitForTimeout(2300)
   await page.screenshot({ path: `${SHOTS}/storm-ice.png` })
   const ice = await page.evaluate(() => window.__winter.world.power.spires.length)
-  check(ice > 5, `dropping the hand raised only ${ice} spires`)
+  check(ice > 15, `dropping the hand raised only ${ice} spires`)
   check(errors.length === 0, errors.join('\n'))
   await page.close()
 })
@@ -317,7 +316,31 @@ run('auk: pretend headset with controllers: the bird comes to a patient hand, fl
     position.set(position.x + x - point.x, position.y + y - point.y, position.z + z - point.z)
   }, [dx, dy, dz])
   await beside(30, 30, 30)
-  await page.waitForTimeout(2200)
+  // Rub the ice until the bird is free.
+  await page.waitForTimeout(300)
+  check(await page.evaluate(() => window.__winter.world.story.isFrozen), 'the bird was free before anyone rubbed the ice')
+  const closeUp = () => page.evaluate(() => {
+    const { world, place } = window.__winter
+    const [x, y, z] = place(world.mind.x, world.field.getHeight(world.mind.x, world.mind.z) + 5, world.mind.z)
+    window.quest.position.set(x + 0.02, y + 0.06, z + 0.2)
+    window.quest.quaternion.set(-0.17, 0, 0, 0.985).normalize()
+  })
+  const far = await page.evaluate(() => [...window.quest.position.toArray?.() ?? [window.quest.position.x, window.quest.position.y, window.quest.position.z]])
+  await closeUp()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${SHOTS}/story-ice.png` })
+  for (let i = 0; i < 60; i += 1) {
+    await beside(i % 2 ? 5 : -5, 5, 5)
+    await page.waitForTimeout(25)
+    if (i === 30) await page.screenshot({ path: `${SHOTS}/story-rub.png` })
+    if (!(await page.evaluate(() => window.__winter.world.story.isFrozen))) break
+  }
+  check(await page.evaluate(() => window.__winter.world.story.stage) === 'waking', 'rubbing did not free the bird')
+  await beside(30, 30, 30)
+  await page.evaluate(([x, y, z]) => window.quest.position.set(x, y, z), far)
+  await page.waitForTimeout(1800)
+  await page.screenshot({ path: `${SHOTS}/story-waking.png` })
+  await page.waitForTimeout(400)
   const [x, y, z] = await page.evaluate(() => {
     const { world, place } = window.__winter
     return place(world.mind.x, world.field.getHeight(world.mind.x, world.mind.z) + 5, world.mind.z)

@@ -193,7 +193,7 @@ export function RoomIce({ world }: { readonly world: World }) {
       s.into[i] = into
       left.setX(i, 0.6 + 0.4 * Math.random())
     }
-    for (const { at, normal } of power.bursts) for (let i = 0; i < 90; i += 1) add(at, s.aim.copy(normal).multiplyScalar(0.7), 1.3)
+    for (const { at, normal, size = 1 } of power.bursts) for (let i = 0; i < 90 * size; i += 1) add(at, s.aim.copy(normal).multiplyScalar(0.7 * size), 1.3 * Math.sqrt(size))
     power.bursts.length = 0
     for (const { at, velocity } of power.bolts) for (let i = 0; i < 5; i += 1) add(at, s.aim.copy(velocity).multiplyScalar(0.12), 0.25)
     if (power.isHolding(THROW_HAND)) {
@@ -202,7 +202,7 @@ export function RoomIce({ world }: { readonly world: World }) {
     }
     if (power.isHolding(STORM_HAND)) {
       const { point, direction } = world.hands[STORM_HAND]
-      for (let k = 0; k < 3; k += 1) add(point, s.aim.copy(direction).multiplyScalar(3 + 4 * Math.random()), 1.6)
+      for (let k = 0; k < 9; k += 1) add(point, s.aim.copy(direction).multiplyScalar(2.5 + 5 * Math.random()), 1.3)
     }
     for (let i = 0; i < SPECKS; i += 1) {
       const now = left.getX(i)

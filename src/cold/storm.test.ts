@@ -32,4 +32,11 @@ describe('the blizzard', () => {
     run(storm, 2, true, new THREE.Vector3(90, 0, 0))
     expect(storm.wind.length()).toBeLessThan(5)
   })
+  it('lets a hand stir ordinary falling snow, gently', () => {
+    const storm = new Storm()
+    run(storm, 1, false, new THREE.Vector3(3, 0, 0))
+    expect(storm.wind.x).toBeGreaterThan(0.2)
+    expect(storm.wind.x).toBeLessThan(1.5)
+    expect(storm.strength).toBe(0)
+  })
 })

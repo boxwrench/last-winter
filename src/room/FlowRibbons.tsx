@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { World } from '../world'
 import { STORM_HAND } from './roomPower'
 
-const RIBBONS = 7
+const RIBBONS = 5
 const STEPS = 110
 
 /** Long bands, each a strip whose place is worked out by the graphics chip. */
@@ -23,6 +23,7 @@ function createRibbons(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
   geometry.setIndex(index)
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     transparent: true,
+    depthWrite: false,
     side: THREE.DoubleSide,
     uniforms: {
       uFrom: { value: new THREE.Vector3() }, uWay: { value: new THREE.Vector3(0, 0, -1) }, uEnd: { value: new THREE.Vector3() },
@@ -65,24 +66,29 @@ function createRibbons(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
         vec3 tangent = normalize(place(min(1.0, t + 0.004), vRibbon) - place(max(0.0, t - 0.004), vRibbon));
         vec3 edge = normalize(cross(tangent, cameraPosition - here));
         // Swells and thins like a carved beast's body, down to a point.
-        float body = 0.004 + 0.019 * sin(3.1416 * pow(t, 0.75)) * (0.75 + 0.25 * sin(t * 13.0 + vRibbon));
+        float body = 0.008 + 0.034 * sin(3.1416 * pow(t, 0.75)) * (0.75 + 0.25 * sin(t * 13.0 + vRibbon));
         gl_Position = projectionMatrix * viewMatrix * vec4(here + edge * position.y * body, 1.0);
       }
     `,
     fragmentShader: `
       uniform float uGrow; uniform float uFade; uniform float uTime;
       varying float vAlong; varying float vSide; varying float vRibbon;
+      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
       void main() {
         if (vAlong > uGrow) discard;
         float edge = abs(vSide);
-        float soft = fwidth(vSide) + 0.02;
-        // A pale band between dark cut lines, with a groove down the middle.
-        float line = smoothstep(0.66 - soft, 0.66 + soft, edge);
-        float groove = 1.0 - smoothstep(0.08, 0.08 + soft, edge);
+        // Wind made just visible: a breath of snow, soft at its edges, with only a hint of the cut line.
+        float line = smoothstep(0.5, 0.9, edge);
         vec3 pale = mix(vec3(0.42, 0.80, 0.95), vec3(0.95, 1.0, 1.0), 0.5 + 0.5 * sin(vAlong * 34.0 - uTime * 9.0 + vRibbon));
-        vec3 colour = mix(pale, vec3(0.03, 0.17, 0.28), max(line, groove * 0.7));
-        float a = uFade * smoothstep(0.0, 0.06, vAlong);
-        if (a < 0.03) discard;
+        vec3 colour = mix(pale, vec3(0.03, 0.17, 0.28), line * 0.35);
+        float drift = noise(vec2(vAlong * 26.0 - uTime * 5.0 + vRibbon * 9.0, vSide * 1.6)) * 0.65 + noise(vec2(vAlong * 90.0 - uTime * 14.0, vSide * 4.0 + vRibbon)) * 0.35;
+        float a = uFade * smoothstep(0.0, 0.12, vAlong) * (1.0 - smoothstep(0.8, 1.0, vAlong)) * (1.0 - smoothstep(0.55, 1.0, edge));
+        a *= smoothstep(0.05, 0.7, drift) * 0.85;
+        if (a < 0.01) discard;
         gl_FragColor = vec4(colour, a);
         #include <colorspace_fragment>
       }

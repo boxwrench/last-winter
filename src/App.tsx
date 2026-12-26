@@ -18,6 +18,8 @@ import { Stones } from './room/Stones'
 import { Mountain } from './snow/Mountain'
 import { World } from './world'
 import { ArPlay } from './xr/ArPlay'
+import { Caption } from './story/Caption'
+import { NAMES } from './story/names'
 import type { RunReport } from './xr/frameStats'
 import { xrStore } from './xr/store'
 
@@ -38,6 +40,7 @@ function Scene({ world, onReport }: {
       <group ref={place}>
         <Mountain world={world} />
         <AukOnMountain world={world} />
+        <Caption world={world} />
         <FrostOnTable />
         {inHeadset && <><Stones /><Handles world={world} /></>}
       </group>
@@ -93,14 +96,14 @@ export function App() {
             id="cold" type="range" min="0" max="100" value={cold}
             onChange={(event) => {
               setCold(+event.target.value)
-              world.coldTarget = +event.target.value / 100
+              world.chooseCold(+event.target.value / 100)
             }}
           />
         </label>
         <button id="again" onClick={() => world.startAgain()}>Start again</button>
         {canUseAr
-          ? <p>The mountain appears on the table in front of you. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Away from the mountain: pinch and throw with your right hand. Reach up with your left to call a blizzard, let it drop to raise ice from the floor, or pinch it to blow. With controllers, squeeze the trigger to pinch.</p>
-          : <p>Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
+          ? <p>{NAMES.mountain} appears on the table in front of you. Something glimmers in the ice: rub it. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Your right hand throws {NAMES.throw}: pinch and fling. Your left calls {NAMES.storm}, the blizzard, when you reach up, and {NAMES.ice}, the ice, when you let it drop. Pinch it for {NAMES.wind}, the wind. With controllers, squeeze the trigger to pinch.</p>
+          : <p>Something glimmers in the ice: rub it with the mouse. Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
         {report && (
           <p id="report">
             Last headset run: {report.fps.toFixed(0)} frames a second, {(report.late * 100).toFixed(1)}% late, over {report.seconds.toFixed(0)} seconds.

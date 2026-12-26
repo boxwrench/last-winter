@@ -36,7 +36,9 @@ export class Storm {
     this.push.clampLength(0, 2.6)
     // Gusts wander round by themselves.
     this.aim.set(Math.cos(this.time * 0.35), -0.35, Math.sin(this.time * 0.35))
-      .multiplyScalar(1.7 + 0.6 * Math.sin(this.time * 1.7)).add(this.push).multiplyScalar(this.strength)
+      .multiplyScalar((1.7 + 0.6 * Math.sin(this.time * 1.7)) * this.strength)
+      // Even on a quiet day a hand stirs the falling snow.
+      .addScaledVector(this.push, Math.max(this.strength, 0.3))
       .clampLength(0, STRONGEST_WIND)
     this.wind.lerp(this.aim, 1 - Math.exp(-delta * 2.5))
     this.drift.addScaledVector(this.wind, delta)

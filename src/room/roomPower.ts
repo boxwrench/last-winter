@@ -103,9 +103,9 @@ const REMEMBERS = 0.15
 /** Metres the blown snow reaches, and seconds between the marks it leaves. */
 const BLOWS_TO = 4
 const MARKS_EVERY = 0.3
-/** Seconds between spires called from the floor, and how many make one path. */
-const ICE_EVERY = 0.11
-const ICE_ROWS = 18
+/** Seconds between spires called from the floor, and how many make the ring. */
+const ICE_EVERY = 0.08
+const ICE_RING = 24
 
 /**
  * What the hands do away from the mountain. Pinch and throw with one, and frost
@@ -117,7 +117,7 @@ export class RoomPower {
   public readonly frosts: Frost[] = []
   public readonly bolts: Bolt[] = []
   /** Bursts of snow waiting to be drawn. */
-  public readonly bursts: { readonly at: THREE.Vector3; readonly normal: THREE.Vector3 }[] = []
+  public readonly bursts: { readonly at: THREE.Vector3; readonly normal: THREE.Vector3; readonly size?: number }[] = []
   /** How much cold each hand has gathered, 0 to 1. */
   public readonly charge = [0, 0]
   private hold: Hold | null = null
@@ -156,32 +156,24 @@ export class RoomPower {
     this.blowingAt = null
   }
 
-  /** Breaks ice out of the floor in a widening path from below `from`, round the mountain. */
-  public callIce(from: THREE.Vector3, ahead: THREE.Vector3, delta: number, surfaces: readonly Surface[], mountain: THREE.Vector3): void {
+  /** Breaks ice out of the floor round the mountain, from both sides to the back, always in sight and never at your feet. */
+  public callIce(eye: THREE.Vector3, delta: number, surfaces: readonly Surface[], mountain: THREE.Vector3): void {
     this.untilIce -= delta
     if (this.untilIce > 0) return
     this.untilIce = ICE_EVERY
-    const row = this.called % ICE_ROWS
+    const turn = this.called % ICE_RING
     this.called += 1
-    const out = 0.3 + row * 0.1
-    const aside = (row % 2 === 0 ? 1 : -1) * (0.06 + row * 0.025) * (0.6 + 0.8 * Math.random())
-    const at = new THREE.Vector3(from.x + ahead.x * out - ahead.z * aside, from.y, from.z + ahead.z * out + ahead.x * aside)
-    // The path parts round the mountain.
-    const dx = at.x - mountain.x
-    const dz = at.z - mountain.z
-    const near = Math.hypot(dx, dz)
-    if (near < 0.7) {
-      const push = (0.7 + 0.15 * Math.random()) / Math.max(near, 0.01)
-      at.x = mountain.x + dx * push
-      at.z = mountain.z + dz * push
-    }
+    const side = turn % 2 === 0 ? 1 : -1
+    const round = Math.atan2(eye.x - mountain.x, eye.z - mountain.z) + side * (1.2 + (Math.floor(turn / 2) / (ICE_RING / 2 - 1)) * 1.85)
+    const out = 0.76 + 0.24 * Math.random()
+    const at = new THREE.Vector3(mountain.x + Math.sin(round) * out, mountain.y - 0.05, mountain.z + Math.cos(round) * out)
     const below = nearest(surfaces.filter(({ normal }) => Math.abs(normal.y) > 0.8), at, new THREE.Vector3(0, -1, 0), 3)
-    if (!below) return
-    at.y -= below.away
-    const height = below.away < 0.25 ? 0.15 : 0.3 + 0.35 * Math.random() + row * 0.015
+    // Where no floor is known to be, it is taken to be at the room's own level.
+    at.y = below ? at.y - below.away : 0
+    const height = Math.max(0.3, Math.min(1.2, mountain.y - at.y + 0.05 + 0.3 * Math.random()))
     this.addSpire(at, UP, height)
-    if (row % 4 === 0) this.addFrost(at, UP, 0.5)
-    this.bursts.push({ at: at.clone(), normal: UP })
+    if (turn % 4 === 0) this.addFrost(at, UP, 0.5)
+    this.bursts.push({ at: at.clone().setY(mountain.y), normal: UP })
   }
 
   public begin(point: THREE.Vector3, surfaces: readonly Surface[]): void {

@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { NAMES } from '../story/names'
 
 export const STONES = [
-  { id: 'colder', label: 'Colder', x: -25 },
-  { id: 'again', label: 'Start again', x: 0 },
-  { id: 'here', label: 'Bring here', x: 25 },
+  { id: 'colder', name: NAMES.colder, label: 'colder', x: -25 },
+  { id: 'again', name: NAMES.again, label: 'start again', x: 0 },
+  { id: 'here', name: NAMES.here, label: 'bring here', x: 25 },
 ] as const
 export type StoneId = (typeof STONES)[number]['id']
 
@@ -18,7 +19,7 @@ export function stoneAt(x: number, y: number, z: number): StoneId | null {
   return STONES.find((stone) => Math.abs(x - stone.x) < WIDTH / 2 + 1)?.id ?? null
 }
 
-function carve(label: string): THREE.CanvasTexture {
+function carve(name: string, label: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 230
@@ -32,13 +33,15 @@ function carve(label: string): THREE.CanvasTexture {
   pen.strokeStyle = '#4b6673'
   pen.lineWidth = 7
   pen.strokeRect(18, 18, 476, 194)
-  pen.font = '600 78px Georgia, serif'
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
-  pen.fillStyle = '#e8f1f4'
-  pen.fillText(label, 258, 121)
-  pen.fillStyle = '#1b3440'
-  pen.fillText(label, 256, 118)
+  for (const [words, font, y] of [[name, '600 80px Georgia, serif', 92], [label, '46px Georgia, serif', 162]] as const) {
+    pen.font = font
+    pen.fillStyle = '#e8f1f4'
+    pen.fillText(words, 258, y + 3)
+    pen.fillStyle = '#1b3440'
+    pen.fillText(words, 256, y)
+  }
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 4
@@ -47,7 +50,7 @@ function carve(label: string): THREE.CanvasTexture {
 
 /** Carved stones along the front of the table. Touch one with a fingertip. */
 export function Stones() {
-  const faces = useMemo(() => STONES.map(({ label }) => carve(label)), [])
+  const faces = useMemo(() => STONES.map(({ name, label }) => carve(name, label)), [])
   return STONES.map(({ id, x }, i) => (
     <group key={id} position={[x, 0, FRONT]}>
       <mesh position-y={0.9}>

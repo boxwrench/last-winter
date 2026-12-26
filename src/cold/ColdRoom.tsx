@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { THROW_HAND } from '../room/roomPower'
+import { STORM_HAND, THROW_HAND } from '../room/roomPower'
 import type { World } from '../world'
 import { blueOpacity, easeCold } from './cold'
 
@@ -18,6 +18,8 @@ uniform float uTime;
 uniform float uPixels;
 uniform vec3 uDrift;
 uniform vec3 uWind;
+uniform vec3 uBlowFrom;
+uniform vec4 uBlow; // the way the hand blows, and how hard
 uniform vec4 uPull[2]; // each hand, and how strongly it draws the snow in
 attribute vec4 aSeed; // place in the box, and size
 varying float vFade;
@@ -37,15 +39,24 @@ void main() {
     off.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * off.xz;
     p = uPull[i].xyz + off * (1.0 - pull * 0.55);
   }
+  // Flakes in the way of the blown wind are swept up and carried along it.
+  float along = dot(p - uBlowFrom, uBlow.xyz);
+  vec3 off_ = p - uBlowFrom - uBlow.xyz * along;
+  float spread = 0.10 + 0.28 * max(along, 0.0);
+  float swept = uBlow.w * exp(-dot(off_, off_) / (spread * spread)) * smoothstep(-0.25, 0.1, along) * (1.0 - smoothstep(2.4, 3.2, along));
+  float trip = fract(uTime * (0.9 + aSeed.w * 0.7) + aSeed.x * 17.0);
+  float curl = along * 3.0 - uTime * 5.0 + aSeed.z * 6.28;
+  p += swept * (uBlow.xyz * (trip - 0.3) * 1.3 + (off_ * 0.35 + cross(uBlow.xyz, off_) * sin(curl) * 0.5));
   vec4 view = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
   float away = -view.z;
   // Nothing drifts into the eyes.
   vFade = smoothstep(0.25, 0.5, away) * (1.0 - smoothstep(1.4, 1.8, length(p - uCentre)));
-  vec2 way = (viewMatrix * vec4(uWind, 0.0)).xy;
+  vec2 way = (viewMatrix * vec4(uWind + uBlow.xyz * swept * 2.6, 0.0)).xy;
   float speed = length(way);
   vStreak = vec3(speed > 0.01 ? way / speed : vec2(1.0, 0.0), min(3.0, speed * 1.3));
-  gl_PointSize = clamp((1.0 + vStreak.z) * (0.004 + aSeed.w * 0.007) * projectionMatrix[1][1] * uPixels * 0.5 / max(away, 0.05), 1.0, 56.0);
+  vFade *= mix(1.0, sin(trip * 3.1416), min(1.0, swept * 1.5));
+  gl_PointSize = clamp((1.0 + swept * 0.5) * (1.0 + vStreak.z) * (0.004 + aSeed.w * 0.007) * projectionMatrix[1][1] * uPixels * 0.5 / max(away, 0.05), 1.0, 56.0);
 }
 `
 const flakeFragment = `
@@ -97,6 +108,7 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
       depthWrite: false,
       uniforms: {
         uCentre: { value: new THREE.Vector3() }, uBox: { value: BOX }, uTime: { value: 0 }, uPixels: { value: 1000 },
+        uBlowFrom: { value: new THREE.Vector3() }, uBlow: { value: new THREE.Vector4(0, 0, -1, 0) },
         uDrift: { value: world.storm.drift }, uWind: { value: world.storm.wind },
         uPull: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       },
@@ -111,9 +123,12 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
     world.cold = easeCold(world.cold, Math.max(world.coldTarget, world.storm.strength), delta)
     const opacity = blueOpacity(world.cold)
     tint.opacity = opacity
-    const { uCentre, uTime, uPixels, uPull } = flakes.material.uniforms
+    const { uCentre, uTime, uPixels, uPull, uBlow, uBlowFrom } = flakes.material.uniforms
     uCentre.value.setFromMatrixPosition(camera.matrixWorld)
     world.hands.forEach(({ point }, i) => uPull.value[i].set(point.x, point.y, point.z, i === THROW_HAND ? world.power.charge[i] : 0))
+    const { point, direction } = world.hands[STORM_HAND]
+    uBlowFrom.value.copy(point)
+    uBlow.value.set(direction.x, direction.y, direction.z, world.power.charge[STORM_HAND])
     uTime.value += Math.min(delta, 0.05)
     uPixels.value = inHeadset ? gl.xr.getSession()?.renderState.baseLayer?.framebufferHeight ?? 1800 : gl.domElement.height
     flakes.geometry.setDrawRange(0, Math.round(FLAKES * Math.min(1, world.cold) + (BLIZZARD - FLAKES) * world.storm.strength))

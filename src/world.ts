@@ -8,6 +8,7 @@ import { RoomPower } from './room/roomPower'
 import { insideEdge } from './mountain/mountainMap'
 import { ShapeQueue } from './snow/ShapeQueue'
 import { SnowField } from './snow/SnowField'
+import { Story } from './story/story'
 import { FrameStats } from './xr/frameStats'
 
 /** How far above the snow a hand can take hold of it, in mountain units: about 30 cm. */
@@ -34,6 +35,9 @@ export class World {
   /** What the hands do to the real room, away from the mountain. */
   public readonly power = new RoomPower()
   public readonly storm = new Storm()
+  public story = new Story()
+  /** True once someone sets the cold by hand; the story then leaves it alone. */
+  private hasChosenCold = false
   public mind = new AukMind((x, z) => this.field.getHeight(x, z))
   public cold = 0
   public coldTarget: number = COLD_STEPS[0]
@@ -47,9 +51,20 @@ export class World {
     return above < REACH ? 'near' : above < SHOWS_FROM ? 'far' : 'none'
   }
 
+  /** Moves the story on, and the room's cold with it. */
+  public tell(delta: number, rubbed: number): void {
+    this.story.update(delta, rubbed)
+    if (!this.hasChosenCold) this.coldTarget = this.story.cold
+  }
+
+  public chooseCold(cold: number): void {
+    this.hasChosenCold = true
+    this.coldTarget = cold
+  }
+
   public colder(): void {
-    const next = COLD_STEPS.findIndex((step) => step === this.coldTarget) + 1
-    this.coldTarget = COLD_STEPS[next % COLD_STEPS.length]
+    const next = COLD_STEPS.findIndex((step) => step >= this.coldTarget - 0.06) + 1
+    this.chooseCold(COLD_STEPS[next % COLD_STEPS.length])
   }
 
   public startAgain(): void {
@@ -58,6 +73,8 @@ export class World {
     this.field.clear()
     this.power.clear()
     this.storm.calm()
+    this.story = new Story()
+    this.hasChosenCold = false
     this.mind = new AukMind((x, z) => this.field.getHeight(x, z))
     this.starts += 1
   }

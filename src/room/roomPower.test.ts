@@ -71,19 +71,21 @@ describe('powers in the real room', () => {
 })
 
 describe('ice called up from the floor', () => {
-  it('breaks out in a path leading away, and leaves the mountain alone', () => {
+  it('rises round the far side of the mountain, in sight, and never by the player', () => {
     const power = new RoomPower()
-    const mountain = new THREE.Vector3(0, 0.74, -0.9)
-    for (let t = 0; t < 2; t += FRAME) {
-      power.callIce(new THREE.Vector3(-0.3, 0.5, 0), ahead, FRAME, room, mountain)
+    const mountain = new THREE.Vector3(0, 0.74, -1.2)
+    for (let t = 0; t < 2.2; t += FRAME) {
+      power.callIce(eye, FRAME, room, mountain)
       power.update(FRAME)
     }
-    expect(power.spires.length).toBeGreaterThan(8)
+    expect(power.spires.length).toBeGreaterThan(15)
     for (const { at, height } of power.spires) {
       expect(at.y).toBeCloseTo(0)
-      expect(height).toBeLessThan(1)
-      expect(Math.hypot(at.x - mountain.x, at.z - mountain.z)).toBeGreaterThan(0.6)
+      expect(height).toBeLessThan(1.25)
+      expect(Math.hypot(at.x - mountain.x, at.z - mountain.z)).toBeGreaterThan(0.7)
+      expect(Math.hypot(at.x - eye.x, at.z - eye.z)).toBeGreaterThan(0.6)
     }
-    expect(Math.min(...power.spires.map(({ at }) => at.z))).toBeLessThan(-0.6)
+    // Tall enough to show above the table's edge.
+    expect(Math.max(...power.spires.map(({ height }) => height))).toBeGreaterThan(0.8)
   })
 })

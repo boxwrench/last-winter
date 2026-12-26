@@ -83,6 +83,8 @@ export function ArPlay({ world, place }: Props) {
 
   useEffect(() => {
     stats.reset()
+    // The story begins when you arrive, whatever the page has shown before.
+    world.startAgain()
     const live = state.current
     return () => {
       live.placement += 1
@@ -112,15 +114,14 @@ export function ArPlay({ world, place }: Props) {
     if (caller.tracked && s.swept && step > 0) v.sweep.subVectors(caller.point, s.swept).divideScalar(step).clampLength(0, 3)
     s.swept = caller.tracked ? (s.swept ?? new THREE.Vector3()).copy(caller.point) : null
     v.eye.setFromMatrixPosition(camera.matrixWorld)
+    // Blowing drives the falling snow along with it.
+    if (world.power.isHolding(STORM_HAND)) v.sweep.addScaledVector(caller.direction, 3)
     world.storm.update(step, s.looking === null && caller.tracked && caller.tip.y > v.eye.y + 0.08, v.sweep)
 
     // Let drop below the table, the same hand calls ice up from the floor.
-    const low = Math.min(group.position.y - 0.04, v.eye.y - 0.45)
+    const low = Math.min(group.position.y - 0.02, v.eye.y - 0.4)
     if (s.lowering.update(step, s.looking === null && caller.tracked ? caller.point.y : null, low) && s.looking === null) {
-      camera.getWorldDirection(v.look).setY(0).normalize()
-      // Out to the left of where you look, clear of the table.
-      v.look.applyAxisAngle(camera.up, 0.45)
-      world.power.callIce(v.local.copy(caller.point).setY(Math.min(caller.point.y, low)), v.look, step, findSurfaces(frame, space, s.walls), group.position)
+      world.power.callIce(v.eye, step, findSurfaces(frame, space, s.walls), group.position)
     }
 
     const unpin = () => {
