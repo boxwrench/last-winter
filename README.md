@@ -16,7 +16,7 @@ Open http://localhost:5175. Hold on the snow to raise it, drag to draw a ramp, d
 1. Put the headset on and accept **Allow USB debugging**.
 2. With `npm run dev` running: `adb reverse tcp:5175 tcp:5175`
 3. In the Quest browser open http://localhost:5175 and choose **Put it on my table**.
-4. The mountain appears on the table in front of you. Pinch a ring at its front corner to carry it, or both rings to turn it. It drops onto a table it is close to. Away from the mountain, pinch and lift to raise ice from your real floor or table, or pinch and throw to frost a wall. Walls need the Quest's room setup. Pinch the snow and lift to raise it; pinch and drag for a ramp.
+4. The mountain appears on the table in front of you. Pinch a ring at its front corner to carry it, or both rings to turn it. It drops onto a table it is close to. Away from the mountain, pinch and throw with the right hand; reach up with the left to call a blizzard, or pinch it to blow snow. With no room setup on the Quest, stand-in walls 2.4 m away catch the frost. Pinch the snow and lift to raise it; pinch and drag for a ramp.
 5. Touch the stones with a fingertip: **Colder**, **Start again**, **Bring here**.
 
 After you leave, the page shows how smoothly it ran.

@@ -1,10 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { THROW_HAND } from '../room/roomPower'
 import type { World } from '../world'
 import { blueOpacity, easeCold } from './cold'
 
+/** Flakes in an ordinary cold room, and in a full blizzard. */
 const FLAKES = 3200
+const BLIZZARD = 7000
 /** Metres of falling snow around the viewer: wide, high, deep. */
 const BOX = new THREE.Vector3(3.6, 2.6, 3.6)
 
@@ -13,14 +16,18 @@ uniform vec3 uCentre;
 uniform vec3 uBox;
 uniform float uTime;
 uniform float uPixels;
+uniform vec3 uDrift;
+uniform vec3 uWind;
 uniform vec4 uPull[2]; // each hand, and how strongly it draws the snow in
 attribute vec4 aSeed; // place in the box, and size
 varying float vFade;
+varying vec3 vStreak; // way across the picture, and how long
 void main() {
   vec3 p = aSeed.xyz * uBox;
   p.y -= uTime * (0.10 + aSeed.w * 0.16);
   p.x += sin(uTime * 0.5 + aSeed.x * 40.0) * 0.06 + uTime * 0.03;
   p.z += cos(uTime * 0.4 + aSeed.z * 40.0) * 0.06;
+  p += uDrift * (0.6 + aSeed.w * 0.9);
   // Wraps round the viewer, so the snow never runs out and never jumps.
   p = uCentre + mod(p - uCentre, uBox) - uBox * 0.5;
   for (int i = 0; i < 2; i++) {
@@ -35,13 +42,20 @@ void main() {
   float away = -view.z;
   // Nothing drifts into the eyes.
   vFade = smoothstep(0.25, 0.5, away) * (1.0 - smoothstep(1.4, 1.8, length(p - uCentre)));
-  gl_PointSize = clamp((0.004 + aSeed.w * 0.007) * projectionMatrix[1][1] * uPixels * 0.5 / max(away, 0.05), 1.0, 28.0);
+  vec2 way = (viewMatrix * vec4(uWind, 0.0)).xy;
+  float speed = length(way);
+  vStreak = vec3(speed > 0.01 ? way / speed : vec2(1.0, 0.0), min(3.0, speed * 1.3));
+  gl_PointSize = clamp((1.0 + vStreak.z) * (0.004 + aSeed.w * 0.007) * projectionMatrix[1][1] * uPixels * 0.5 / max(away, 0.05), 1.0, 56.0);
 }
 `
 const flakeFragment = `
 varying float vFade;
+varying vec3 vStreak;
 void main() {
-  float a = smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5)) * vFade * 0.9;
+  vec2 c = vec2(gl_PointCoord.x - 0.5, 0.5 - gl_PointCoord.y);
+  // Drawn out into a streak along the wind.
+  vec2 s = vec2(dot(c, vStreak.xy), dot(c, vec2(-vStreak.y, vStreak.x)) * (1.0 + vStreak.z * 2.0));
+  float a = smoothstep(0.5, 0.15, length(s)) * vFade * 0.9;
   if (a < 0.01) discard;
   gl_FragColor = vec4(0.94, 0.98, 1.0, a);
 }
@@ -72,10 +86,10 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
 
   const flakes = useMemo(() => {
     const geometry = new THREE.BufferGeometry()
-    const seeds = new Float32Array(FLAKES * 4)
+    const seeds = new Float32Array(BLIZZARD * 4)
     for (let i = 0; i < seeds.length; i += 1) seeds[i] = Math.random()
     geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4))
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FLAKES * 3), 3))
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BLIZZARD * 3), 3))
     const material = new THREE.ShaderMaterial({
       vertexShader: flakeVertex,
       fragmentShader: flakeFragment,
@@ -83,6 +97,7 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
       depthWrite: false,
       uniforms: {
         uCentre: { value: new THREE.Vector3() }, uBox: { value: BOX }, uTime: { value: 0 }, uPixels: { value: 1000 },
+        uDrift: { value: world.storm.drift }, uWind: { value: world.storm.wind },
         uPull: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       },
     })
@@ -90,18 +105,18 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
     points.frustumCulled = false
     points.renderOrder = 10
     return points
-  }, [])
+  }, [world])
 
   useFrame((_, delta) => {
-    world.cold = easeCold(world.cold, world.coldTarget, delta)
+    world.cold = easeCold(world.cold, Math.max(world.coldTarget, world.storm.strength), delta)
     const opacity = blueOpacity(world.cold)
     tint.opacity = opacity
     const { uCentre, uTime, uPixels, uPull } = flakes.material.uniforms
     uCentre.value.setFromMatrixPosition(camera.matrixWorld)
-    world.hands.forEach(({ point }, i) => uPull.value[i].set(point.x, point.y, point.z, world.power.charge[i]))
+    world.hands.forEach(({ point }, i) => uPull.value[i].set(point.x, point.y, point.z, i === THROW_HAND ? world.power.charge[i] : 0))
     uTime.value += Math.min(delta, 0.05)
     uPixels.value = inHeadset ? gl.xr.getSession()?.renderState.baseLayer?.framebufferHeight ?? 1800 : gl.domElement.height
-    flakes.geometry.setDrawRange(0, Math.round(FLAKES * Math.min(1, world.cold)))
+    flakes.geometry.setDrawRange(0, Math.round(FLAKES * Math.min(1, world.cold) + (BLIZZARD - FLAKES) * world.storm.strength))
     if (dome.current) {
       dome.current.position.copy(uCentre.value)
       dome.current.visible = opacity > 0

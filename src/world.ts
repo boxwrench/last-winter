@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { COLD_STEPS } from './cold/cold'
+import { Storm } from './cold/storm'
 import { createHand, type HandState } from './hands/readHands'
 import { RaiseStroke } from './hands/raiseStroke'
 import { RoomPower } from './room/roomPower'
@@ -31,6 +32,7 @@ export class World {
   public readonly handleGlow = [0, 0]
   /** What the hands do to the real room, away from the mountain. */
   public readonly power = new RoomPower()
+  public readonly storm = new Storm()
   public cold = 0
   public coldTarget: number = COLD_STEPS[0]
   /** Counts fresh starts, so the drawn snow knows to clear itself. */
@@ -53,6 +55,7 @@ export class World {
     this.shapes.clear()
     this.field.clear()
     this.power.clear()
+    this.storm.calm()
     this.starts += 1
   }
 }

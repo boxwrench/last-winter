@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { STORM_HAND } from '../room/roomPower'
 import type { World } from '../world'
 
 const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']
@@ -145,7 +146,7 @@ export function FrostHands({ world }: { readonly world: World }) {
       for (const { hand, handedness } of frame.session.inputSources) {
         if (!hand || handedness === 'none') continue
         const side = handedness === 'left' ? 0 : 1
-        const cold = Math.max(world.power.charge[side], world.cursors[side].w === 2 ? 1 : 0, world.hands[side].closeness * 0.3)
+        const cold = Math.max(world.power.charge[side], side === STORM_HAND ? world.storm.strength : 0, world.cursors[side].w === 2 ? 1 : 0, world.hands[side].closeness * 0.3)
         for (const [from, to, far] of BONES) {
           const start = frame.getJointPose?.(hand.get(from as XRHandJoint)!, space)
           const end = frame.getJointPose?.(hand.get(to as XRHandJoint)!, space)

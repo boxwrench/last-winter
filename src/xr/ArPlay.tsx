@@ -8,6 +8,7 @@ import { stoneAt, type StoneId } from '../room/Stones'
 import type { World } from '../world'
 import { Carry, settleHeight, type Standing } from './carry'
 import { insideOutline, mountainWidth } from './placement'
+import { defaultWalls, STORM_HAND, THROW_HAND, type Surface } from '../room/roomPower'
 import { findSurfaces } from './roomSurfaces'
 
 /** Seconds to look for a table before guessing where one is. Finding one takes 2 to 3. */
@@ -62,7 +63,7 @@ export function ArPlay({ world, place }: Props) {
   const { gl, camera } = useThree()
   const { hands, stats } = world
   const v = useMemo(() => ({
-    eye: new THREE.Vector3(), look: new THREE.Vector3(), local: new THREE.Vector3(), inverse: new THREE.Matrix4(),
+    eye: new THREE.Vector3(), sweep: new THREE.Vector3(), look: new THREE.Vector3(), local: new THREE.Vector3(), inverse: new THREE.Matrix4(),
   }), [])
   const state = useRef({
     /** Seconds spent looking for a table; null once the mountain is down. */
@@ -72,6 +73,9 @@ export function ArPlay({ world, place }: Props) {
     placement: 0,
     carry: new Carry(),
     carriers: [false, false],
+    walls: [] as Surface[],
+    /** Where the storm hand was, to feel it sweep. */
+    swept: null as THREE.Vector3 | null,
     touched: [null, null] as (StoneId | null)[],
   })
 
@@ -84,6 +88,7 @@ export function ArPlay({ world, place }: Props) {
       live.anchor = null
       world.handleGlow.fill(0)
       world.power.clear()
+      world.storm.calm()
       for (const stroke of world.strokes) stroke.end()
       for (const cursor of world.cursors) cursor.w = 0
     }
@@ -95,8 +100,17 @@ export function ArPlay({ world, place }: Props) {
     if (!frame || !space || !group) return
     stats.add(delta)
     readHands(frame, space, hands)
-    world.power.update(Math.min(delta, 0.05))
+    const step = Math.min(delta, 0.05)
+    world.power.update(step)
     const s = state.current
+
+    // The left hand raised above the eyes calls the storm; sweeping it turns the wind.
+    const caller = hands[STORM_HAND]
+    v.sweep.set(0, 0, 0)
+    if (caller.tracked && s.swept && step > 0) v.sweep.subVectors(caller.point, s.swept).divideScalar(step).clampLength(0, 3)
+    s.swept = caller.tracked ? (s.swept ?? new THREE.Vector3()).copy(caller.point) : null
+    v.eye.setFromMatrixPosition(camera.matrixWorld)
+    world.storm.update(step, s.looking === null && caller.tracked && caller.tip.y > v.eye.y + 0.08, v.sweep)
 
     const unpin = () => {
       s.placement += 1
@@ -126,6 +140,7 @@ export function ArPlay({ world, place }: Props) {
       if (!table && s.looking < TABLE_WAIT) return
       s.looking = null
       group.visible = true
+      s.walls = defaultWalls(v.eye, v.look)
       if (table) group.position.copy(table.centre).setY(table.y)
       else group.position.copy(spot).setY(Math.min(USUAL_TABLE, v.eye.y - 0.35))
       // The sea faces you.
@@ -179,7 +194,8 @@ export function ArPlay({ world, place }: Props) {
       const cursor = world.cursors[i]
       if (!hand.tracked || s.carriers[i]) {
         stroke.end()
-        world.power.end(i)
+        if (i === THROW_HAND) world.power.end()
+        else world.power.stopBlowing()
         cursor.w = 0
         s.touched[i] = null
         return
@@ -208,10 +224,15 @@ export function ArPlay({ world, place }: Props) {
       } else if (hand.pinching) stroke.move(x, z, y)
       else stroke.end()
 
-      // Away from the mountain the same pinch works on the real room.
-      if (hand.pinched && grip === 'none' && stone === null) world.power.begin(i, hand.point, findSurfaces(frame, space))
-      else if (hand.pinching) world.power.move(i, hand.point, delta, grip === 'none')
-      else world.power.end(i)
+      // Away from the mountain the hands have powers of their own.
+      const starts = hand.pinched && grip === 'none' && stone === null
+      if (i === THROW_HAND) {
+        if (starts) world.power.begin(hand.point, findSurfaces(frame, space, s.walls))
+        else if (hand.pinching) world.power.move(hand.point, delta)
+        else world.power.end()
+      } else if (starts) world.power.startBlowing(findSurfaces(frame, space, s.walls))
+      else if (hand.pinching) world.power.blow(hand.point, hand.direction, delta)
+      else world.power.stopBlowing()
       const strength = world.power.isHolding(i) ? 0 : stroke.shape !== null ? 2 : grip === 'near' ? 1 : grip === 'far' ? 0.4 : 0
       // The ring closes in with the fingers, so you can see a pinch about to take hold.
       cursor.set(x, z, 5.5 - 3 * hand.closeness, strength)

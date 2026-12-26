@@ -3,10 +3,10 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { SUN } from '../snow/gpu'
 import type { World } from '../world'
-import { FROST_STAYS, MAX_FROSTS, MAX_SPIRES, MELTS_IN } from './roomPower'
+import { STORM_HAND, THROW_HAND, FROST_STAYS, MAX_FROSTS, MAX_SPIRES, MELTS_IN } from './roomPower'
 
 const CRYSTALS = 6
-const SPECKS = 420
+const SPECKS = 900
 const UP = new THREE.Vector3(0, 1, 0)
 const FORWARD = new THREE.Vector3(0, 0, 1)
 /** A steady number from 0 to 1 for each crystal, so it never changes shape as it grows. */
@@ -196,10 +196,14 @@ export function RoomIce({ world }: { readonly world: World }) {
     for (const { at, normal } of power.bursts) for (let i = 0; i < 90; i += 1) add(at, s.aim.copy(normal).multiplyScalar(0.7), 1.3)
     power.bursts.length = 0
     for (const { at, velocity } of power.bolts) for (let i = 0; i < 5; i += 1) add(at, s.aim.copy(velocity).multiplyScalar(0.12), 0.25)
-    world.hands.forEach(({ point }, i) => {
-      if (!power.isHolding(i)) return
-      for (let k = 0; k < 2; k += 1) add(s.at.randomDirection().multiplyScalar(0.14).add(point), s.aim.set(0, 0, 0), 0, i)
-    })
+    if (power.isHolding(THROW_HAND)) {
+      const { point } = world.hands[THROW_HAND]
+      for (let k = 0; k < 2; k += 1) add(s.at.randomDirection().multiplyScalar(0.14).add(point), s.aim.set(0, 0, 0), 0, THROW_HAND)
+    }
+    if (power.isHolding(STORM_HAND)) {
+      const { point, direction } = world.hands[STORM_HAND]
+      for (let k = 0; k < 9; k += 1) add(point, s.aim.copy(direction).multiplyScalar(4 + 3 * Math.random()), 1.1)
+    }
     for (let i = 0; i < SPECKS; i += 1) {
       const now = left.getX(i)
       if (now <= 0) continue
