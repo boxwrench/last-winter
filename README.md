@@ -1,5 +1,7 @@
 # The Last Winter
 
+![A small great auk stands on a snowy miniature mountain, sheltered by a large gloved hand, while a storm winds under the ceiling.](public/hero.jpg)
+
 A mixed-reality rescue game for Quest 3, in the browser. A small snowy mountain sits on your real table, your room turns cold, and something is caught in the ice.
 
 **Play: https://boxwrench.github.io/last-winter/** Open it in the Quest browser and choose **Put it on my table**. It also runs on a computer or phone screen.
@@ -8,7 +10,7 @@ A mixed-reality rescue game for Quest 3, in the browser. A small snowy mountain 
 
 The first chapter can be played from beginning to end: free the last great auk and see it home to the sea.
 
-Design: `docs/superpowers/specs/`. Some snow and rendering code began in SnowVR (MIT).
+Design: `docs/superpowers/specs/`. Some snow and rendering code began in SnowVR (MIT). Voice and picture credits are in `CREDITS.md`.
 
 ## On a computer
 

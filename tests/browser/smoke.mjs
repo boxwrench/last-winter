@@ -43,6 +43,12 @@ async function open(query, size) {
   }
   await page.goto(`http://127.0.0.1:5199/`)
   await page.waitForFunction(() => window.__winter)
+  const shot = query === 'quest' ? 'opening-quest' : size.width < 500 ? 'opening-phone' : 'opening'
+  await page.waitForFunction(async () => (await fetch('hero.jpg')).ok)
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `${SHOTS}/${shot}.png` })
+  check(await page.evaluate(() => window.__winter.world.story.since) === 0, 'the story began before anyone was ready')
+  if (query !== 'quest') await page.click('#begin')
   await page.waitForTimeout(1500)
   return { page, errors }
 }

@@ -53,6 +53,8 @@ export class World {
   /** On a screen, wind or frost is being drawn now. */
   public isPainting = false
   public story = new Story()
+  /** The opening page is still showing, and the story has not begun. */
+  public isWaiting = false
   /** True once someone sets the cold by hand; the story then leaves it alone. */
   private hasChosenCold = false
   public mind = new AukMind((x, z) => this.field.getHeight(x, z))
@@ -81,6 +83,7 @@ export class World {
   /** Moves the story on, and the room's cold with it. */
   public tell(delta: number, rubbed: number): void {
     const { stage } = this.story
+    if (this.isWaiting) return
     this.story.update(delta, { rubbed, held: this.mind.held, arrived: this.mind.arrived })
     if (this.story.stage !== stage) this.turnPage()
     if (!this.hasChosenCold) this.coldTarget = this.story.cold

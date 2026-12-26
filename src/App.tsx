@@ -16,6 +16,7 @@ import { RoomIce } from './room/RoomIce'
 import { ScreenPlay } from './room/ScreenPlay'
 import { Stones } from './room/Stones'
 import { Mountain } from './snow/Mountain'
+import { Opening } from './room/Opening'
 import { type Tool, World } from './world'
 import { ArPlay } from './xr/ArPlay'
 import { Sounds } from './sound/Sounds'
@@ -56,7 +57,12 @@ function Scene({ world, sounds, onReport }: {
 const TOOLS: readonly { readonly id: Tool; readonly name: string }[] = [{ id: 'raise', name: 'Raise' }, { id: 'wind', name: 'Wind' }, { id: 'frost', name: 'Frost' }]
 
 export function App() {
-  const world = useMemo(() => new World(), [])
+  const world = useMemo(() => {
+    const made = new World()
+    made.isWaiting = true
+    return made
+  }, [])
+  const [hasBegun, setHasBegun] = useState(false)
   const sounds = useMemo(() => new Sounds(), [])
   const [tool, setTool] = useState<Tool>('raise')
   const [isMuted, setIsMuted] = useState(false)
@@ -66,6 +72,13 @@ export function App() {
   const [isStarting, setIsStarting] = useState(false)
   const [problem, setProblem] = useState('')
   const canUseAr = useXRSessionModeSupported('immersive-ar')
+
+  /** The first press also lets the browser play sound, so the narrator's first line is heard. */
+  const begin = () => {
+    sounds.wake()
+    world.isWaiting = false
+    setHasBegun(true)
+  }
 
   const enter = async () => {
     // Starting can take seconds while the headset asks permission. A second
@@ -83,6 +96,7 @@ export function App() {
       setProblem(`The headset would not start: ${error instanceof Error ? error.message : String(error)}`)
     } finally {
       starting.current = false
+      begin()
       setIsStarting(false)
     }
   }
@@ -99,8 +113,9 @@ export function App() {
           <Scene world={world} sounds={sounds} onReport={setReport} />
         </XR>
       </Canvas>
-      <div className="panel">
-        {canUseAr && <button id="enter" onClick={enter} disabled={isStarting}>{isStarting ? 'Starting…' : 'Put it on my table'}</button>}
+      {!hasBegun && <Opening canUseAr={canUseAr === true} isStarting={isStarting} onEnter={enter} onBegin={begin} />}
+      <div className="panel" inert={!hasBegun}>
+        {canUseAr && hasBegun && <button id="enter" onClick={enter} disabled={isStarting}>{isStarting ? 'Starting…' : 'Put it on my table'}</button>}
         <div className="tools" role="group" aria-label="What touching the snow does">
           {TOOLS.map(({ id, name }) => (
             <button

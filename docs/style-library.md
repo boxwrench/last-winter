@@ -151,6 +151,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 Newest first.
 
+- **2026-12-26** An opening page with the hero picture. The story now waits for the first press, so the narrator's first words are heard.
 - **2026-12-26** The narrator's voice arrived: deep, determined, Finnish. Made a little louder and evened out for the game.
 - **2026-12-26** Tried again on the Quest: "she like it so far". Asked for: the bird should follow the hand more easily.
 - **2026-12-26** Asked for: solid hands, better water, storm and ice that fade, resizing with the rings, more story, and a narrator with a Finnish accent. Built, not yet tried on the Quest.

@@ -79,7 +79,7 @@ export function Soundscape({ world, sounds, place }: {
     }
     now.frozen = story.isFrozen
 
-    const line = story.line?.id ?? ''
+    const line = world.isWaiting ? '' : (story.line?.id ?? '')
     if (line !== now.line) {
       if (line === '') now.line = line
       else if (sounds.say(line)) now.line = line

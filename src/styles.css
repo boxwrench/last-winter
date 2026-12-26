@@ -17,3 +17,13 @@ canvas { touch-action: none; }
 .tools button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
 .tools button:last-child { border-radius: 0 4px 4px 0; }
 .panel .tools button[aria-pressed='true'] { background: #cfe1e8; color: #0d1a20; font-weight: bold; }
+.opening {
+  position: fixed; inset: 0; z-index: 1; box-sizing: border-box; padding: clamp(28px, 7vh, 72px) clamp(24px, 6vw, 88px);
+  background-color: #0d1a20; background-size: cover; background-position: 74% 50%; color: #f4fafc; font: 20px/1.4 Georgia, serif; text-shadow: 0 1px 10px #0d1a20;
+}
+.opening h1 { margin: 0; font-size: clamp(40px, 6vw, 84px); line-height: 1.05; font-weight: normal; }
+.opening p { margin: 14px 0 26px; }
+.opening div { display: flex; flex-wrap: wrap; gap: 14px; }
+.opening button { min-height: 52px; padding: 8px 26px; border: 2px solid #cfe1e8; border-radius: 4px; background: #0d1a20c0; color: inherit; font: inherit; cursor: pointer; }
+.opening button:first-child { background: #cfe1e8; color: #0d1a20; font-weight: bold; }
+.opening :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
