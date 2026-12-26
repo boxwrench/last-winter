@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { levels } from './mix'
 
-const calm = { cold: 0.3, storm: 0, blowing: 0, rubbing: 0, frozen: false, awake: 0 }
+const calm = { cold: 0.3, storm: 0, blowing: 0, pulling: 0, rubbing: 0, frozen: false, awake: 0 }
 
 describe('how loud each sound is', () => {
   it('lets the storm take over from the quiet room and the music', () => {
@@ -16,7 +16,7 @@ describe('how loud each sound is', () => {
     expect(levels({ ...calm, awake: 1 })['music-winter']).toBeLessThan(0.05)
   })
   it('never goes past full', () => {
-    for (const value of Object.values(levels({ cold: 1, storm: 1, blowing: 1, rubbing: 1, frozen: true, awake: 1 }))) {
+    for (const value of Object.values(levels({ cold: 1, storm: 1, blowing: 1, pulling: 1, rubbing: 1, frozen: true, awake: 1 }))) {
       expect(value).toBeGreaterThanOrEqual(0)
       expect(value).toBeLessThanOrEqual(1)
     }

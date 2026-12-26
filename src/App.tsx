@@ -110,7 +110,7 @@ export function App() {
         <button id="again" onClick={() => world.startAgain()}>Start again</button>
         <button id="sound" aria-pressed={!isMuted} onClick={() => { sounds.mute(!isMuted); setIsMuted(!isMuted) }}>{isMuted ? 'Sound off' : 'Sound on'}</button>
         {canUseAr
-          ? <p>{NAMES.mountain} appears on the table in front of you. Something glimmers in the ice: rub it. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Your right hand throws {NAMES.throw}: pinch and fling. Your left calls {NAMES.storm}, the blizzard, when you reach up, and {NAMES.ice}, the ice, when you let it drop. Pinch it for {NAMES.wind}, the wind. With controllers, squeeze the trigger to pinch.</p>
+          ? <p>{NAMES.mountain} appears on the table in front of you. Something glimmers in the ice: rub it. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Your right hand throws {NAMES.throw}: pinch and fling. Your left calls {NAMES.storm}, the blizzard, when you reach up: pinch the clouds and pull them down. It calls {NAMES.ice}, the ice, when you let it drop. Pinched lower, it blows {NAMES.wind}, the wind. With controllers, squeeze the trigger to pinch.</p>
           : <p>Something glimmers in the ice: rub it with the mouse. Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
         {report && (
           <p id="report">

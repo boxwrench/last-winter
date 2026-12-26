@@ -8,6 +8,7 @@ to="$(cd "$(dirname "$0")/.." && pwd)/public/sounds"
 mkdir -p "$to"
 # room-wind is the blizzard heard through walls (low-passed at 420 Hz), and chirp-curious is the
 # start of chirp-happy played lower; both were cut before this step.
+# sky-break is a swell of the blizzard over the low rumble of ice-rise.
 # Loudness each kind of clip is brought to, so the mix in src/sound/mix.ts means something.
 one_off() { ffmpeg -v error -y -i "$from/$1.wav" -af "silenceremove=start_periods=1:start_threshold=-55dB,loudnorm=I=$2:TP=-2:LRA=11" -ar 48000 -c:a libopus -b:a 112k "$to/$1.ogg"; }
 loop() {

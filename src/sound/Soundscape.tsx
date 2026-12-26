@@ -92,7 +92,7 @@ export function Soundscape({ world, sounds, place }: {
     now.mood = mind.mood
 
     sounds.setLevels(levels({
-      cold: world.cold, storm: storm.strength, blowing: power.charge[STORM_HAND], rubbing: now.rub, frozen: story.isFrozen || now.rub > 0.05,
+      cold: world.cold, storm: storm.strength, blowing: power.charge[STORM_HAND], pulling: storm.sky.touch * (0.25 + 0.75 * storm.sky.pull), rubbing: now.rub, frozen: story.isFrozen || now.rub > 0.05,
       awake: Math.min(1, now.tune / 3),
     }))
   })

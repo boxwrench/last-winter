@@ -132,7 +132,18 @@ export function ArPlay({ world, place }: Props) {
     v.eye.setFromMatrixPosition(camera.matrixWorld)
     // Blowing drives the falling snow along with it.
     if (world.power.isHolding(STORM_HAND)) v.sweep.addScaledVector(caller.direction, 3)
-    world.storm.update(step, s.looking === null && caller.tracked && caller.tip.y > v.eye.y + 0.08, v.sweep)
+    const { storm } = world
+    const canCall = s.looking === null && caller.tracked && !s.carriers[STORM_HAND]
+    const reaching = canCall && caller.tip.y > v.eye.y + 0.08
+    // A pinch already blowing wind stays wind.
+    const grips = caller.pinching && !world.power.isHolding(STORM_HAND)
+    if (storm.sky.update(step, v.eye, canCall ? caller.tip : null, reaching, grips)) {
+      storm.breakSky()
+      world.cues.push('sky-break')
+      const source = [...frame.session.inputSources].find((input) => input.handedness === 'left')
+      source?.gamepad?.hapticActuators?.[0]?.pulse(0.8, 220)
+    }
+    storm.update(step, reaching || storm.sky.isHeld, v.sweep)
 
     // Let drop below the table, the same hand calls ice up from the floor.
     const low = Math.min(group.position.y - 0.02, v.eye.y - 0.4)
@@ -274,7 +285,7 @@ export function ArPlay({ world, place }: Props) {
       else stroke.end()
 
       // Away from the mountain the hands have powers of their own.
-      const starts = hand.pinched && grip !== 'near' && stone === null
+      const starts = hand.pinched && grip !== 'near' && stone === null && !(i === STORM_HAND && world.storm.sky.isHeld)
       if (i === THROW_HAND) {
         if (starts) world.power.begin(hand.point, [mountain, ...surfaces()])
         else if (hand.pinching) world.power.move(hand.point, delta)

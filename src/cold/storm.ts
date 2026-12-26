@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { Sky } from './sky'
 
 const GATHERS_IN = 2.2
 const RAGES_FOR = 18
@@ -13,6 +14,8 @@ export class Storm {
   public readonly wind = new THREE.Vector3()
   /** How far the wind has carried the snow. */
   public readonly drift = new THREE.Vector3()
+  /** The hand's hold on the clouds. */
+  public readonly sky = new Sky()
   private reached = 0
   private since = Infinity
   private time = 0
@@ -39,12 +42,21 @@ export class Storm {
       .multiplyScalar((1.7 + 0.6 * Math.sin(this.time * 1.7)) * this.strength)
       // Even on a quiet day a hand stirs the falling snow.
       .addScaledVector(this.push, Math.max(this.strength, 0.3))
-      .clampLength(0, STRONGEST_WIND)
+    // A broken sky comes straight down.
+    this.aim.y -= 4 * this.sky.burst
+    this.aim.clampLength(0, STRONGEST_WIND)
     this.wind.lerp(this.aim, 1 - Math.exp(-delta * 2.5))
     this.drift.addScaledVector(this.wind, delta)
   }
 
+  /** Pulled down by hand, the storm falls all at once. */
+  public breakSky(): void {
+    this.strength = 1
+    this.since = 0
+  }
+
   public calm(): void {
+    this.sky.calm()
     this.strength = this.reached = 0
     this.since = Infinity
     this.push.set(0, 0, 0)
