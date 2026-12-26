@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Winter look</title>
+<meta name="claude:search" content="A concept picture for a mixed-reality snow game: a carved snowy mountain on a living room table, with story moments and sliders that turn the room colder and make snow fall. Below it are five big-eyed auk characters, interlaced wolves and an ink-drawn giantess. Also known as an art direction board or mood board.">
+<link href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&family=Grenze+Gotisch:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#e3eef1;--bg:#14252d;--ice:#cfe1e8;--red:#d6492a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Grenze,Georgia,serif;overflow-x:clip}
+h1,h2{font-family:"Grenze Gotisch",Grenze,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:34px}
+p{margin:8px 0 0;max-width:62ch}
+#scene{position:relative;height:min(74vh,760px);min-height:430px;overflow:hidden}
+#scene svg,#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene canvas{pointer-events:none}
+.bar{background:#0d1a20;padding:18px max(5vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 36px;align-items:center}
+label{display:grid;gap:2px;font-weight:600}
+input{width:100%;height:44px;accent-color:var(--ice);margin:0}
+input:focus-visible{outline:2px solid var(--ice)}
+.intro{padding:36px max(5vw,16px)}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:center}
+section svg{width:100%;height:auto;display:block}
+section>div{padding:32px max(5vw,16px)}
+.stone{background:#b9c8cc;color:#14252d}.wood{background:#20353c}.page{background:#dde4df;color:#1c2a30}
+small{font-size:15px;display:block;margin-top:12px}
+.moments{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+button{font:600 18px Grenze,Georgia,serif;min-height:44px;padding:6px 18px;border:2px solid var(--ice);border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ice);color:#0d1a20}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#say{grid-column:1/-1;margin:0;min-height:3em}
+#tint,#frostpatch,.w,#snow stop{transition:1.6s}
+#kept{opacity:.72;transition:1.6s}.thaw #kept{opacity:1}#shade{transition:1.6s}.thaw #shade{fill:#5f8a5a}.thaw .w,.thaw #frostpatch{opacity:0}.thaw #snow stop:last-child{stop-color:#86ad62}.thaw #snow stop:first-child{stop-color:#f4f7e6}
+.flock{padding:44px max(5vw,16px)}#five{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:28px 20px;margin-top:20px}
+#five svg{width:100%;height:230px;display:block}#five h3{font:600 23px/1.15 Grenze,serif;margin:8px 0 0}#five p{margin:4px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="scene">
+<svg id="room" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A snowy mountain on a living room table. Small auks walk down it while two carved wolves circle.">
+<defs>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".95"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>
+<linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#c9a27a"/><stop offset="1" stop-color="#a97b56"/></linearGradient>
+<linearGradient id="table" x2="0" y2="1"><stop offset="0" stop-color="#9b6238"/><stop offset="1" stop-color="#6e4022"/></linearGradient>
+<linearGradient id="snow" x2="0" y2="1"><stop offset="0" stop-color="#f6fbfc"/><stop offset="1" stop-color="#bdd4de"/></linearGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop offset="0" stop-color="#a9dce8"/><stop offset="1" stop-color="#3f8199"/></linearGradient>
+<radialGradient id="frost"><stop offset=".55" stop-color="#e4f0f4" stop-opacity=".85"/><stop offset="1" stop-color="#cfe3ea" stop-opacity="0"/></radialGradient>
+<g id="syms"></g>
+<symbol id="wolf" viewBox="0 0 120 80" overflow="visible">
+<path d="M0 26C14 8 34 4 50 8 48-8 34-14 24-8 28-26 58-24 64 6 84 10 104 14 122 24c4 8-4 12-10 10L74 38c14 6 28 8 40 6 2 10-8 14-18 13C66 60 40 60 0 54z" fill="#d5e5ea" stroke="#1d343e" stroke-width="4" stroke-linejoin="round"/>
+<path d="M54 22q14-10 26 2-14 8-26-2z" fill="#1d343e"/><circle cx="68" cy="22" r="3.5" fill="#d5e5ea"/>
+<path d="M78 38l5 7 5-8 5 8 5-9M10 32q18-10 32-4M10 46q24 4 40-2" fill="none" stroke="#1d343e" stroke-width="3"/>
+</symbol>
+</defs>
+<g id="real">
+<rect width="1200" height="560" fill="url(#wall)"/>
+<rect x="70" y="50" width="230" height="270" fill="#f0dfc4"/><rect x="84" y="64" width="202" height="242" fill="#7793a0"/><path d="M185 64v242M84 180h202" stroke="#f0dfc4" stroke-width="10"/>
+<path d="M330 330q0-60 60-60h470q60 0 60 60v220H330z" fill="#7d3f33"/><path d="M345 400q130-30 275 0v150H345zM630 400q130-30 275 0v150H630z" fill="#944d3e"/>
+<path d="M1040 190v380" stroke="#4b3021" stroke-width="10"/><path d="M990 90h100l40 110H950z" fill="#ffe2a8"/><circle cx="1040" cy="160" r="340" fill="url(#glow)"/>
+<rect y="540" width="1200" height="260" fill="#5a3a28"/>
+<path d="M130 500h940l190 300H-60z" fill="url(#table)"/><path d="M95 560h1010M50 635h1100M0 722h1200" stroke="#5a3219" stroke-width="3" opacity=".5"/>
+</g>
+<rect id="tint" width="1200" height="800" fill="#1c4d74"/>
+<ellipse id="frostpatch" cx="600" cy="632" rx="600" ry="168" fill="url(#frost)"/>
+<g id="back"></g>
+<g id="mountain">
+<path d="M268 650C250 612 300 590 336 560 372 520 396 500 420 440 450 380 474 366 500 300 526 240 548 226 580 160c12-20 28-22 42 0 26 48 40 78 74 120 34 48 40 96 82 140 34 44 58 88 104 128 40 34 70 66 44 102-60 62-590 64-658 0z" fill="url(#snow)"/>
+<path id="shade" d="M602 146c30 70 6 110 40 170 24 48-6 90 34 140 30 44 14 90 44 134 14 40 0 70-20 104 120-4 210-20 226-44 26-36-4-68-44-102-46-40-70-84-104-128-42-44-48-92-82-140-34-42-48-72-74-120-6-9-13-14-20-14z" fill="#7fa3b7"/>
+<path d="M690 330c20 50 24 80 60 120M728 440c20 40 50 60 70 110M560 230c-20 50-40 70-54 120M480 400c-14 40-44 70-60 110" fill="none" stroke="#5f879d" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<g class="w"><path d="M430 470c30-40 74-44 98-14 12 40 4 82-14 112-40 10-80 4-104-16-4-30 4-60 20-82z" fill="url(#ice)" stroke="#e9f6f9" stroke-width="4"/>
+</g><use id="kept" href="#a4" x="450" y="462" width="50" height="86"/>
+<path class="w" d="M440 500l24-20M500 556l18-34M436 540l12 10" stroke="#e9f6f9" stroke-width="3"/>
+<path d="M596 250c-10 60 44 80 20 140-20 50-60 70-34 120 24 44 70 50 50 104-6 20-20 34-34 46" fill="none" stroke="#8fb3c5" stroke-width="34" stroke-linecap="round"/>
+<path d="M592 250c-10 60 44 80 20 140-20 50-60 70-34 120 24 44 70 50 50 104-6 20-20 34-34 46" fill="none" stroke="#dcebf0" stroke-width="22" stroke-linecap="round"/>
+<path d="M340 668c60-34 120-22 180-30 70-12 130 4 190-4 50-2 100 10 130 30-80 40-400 44-500 4z" fill="#174354"/><path d="M400 666q30-10 60 0t60 0 60 0 60 0 60 0 60 0M460 680q30-8 60 0t60 0 60 0 60 0" fill="none" stroke="#7fb4c4" stroke-width="3"/>
+</g>
+<g id="birds"></g><g id="front"></g>
+</svg><canvas id="fall"></canvas></div>
+<div class="bar"><div class="moments" id="moments"></div><p id="say" aria-live="polite"></p><label for="cold">How cold the room looks<input type="range" id="cold" min="0" max="85" value="58"></label><label for="amount">How hard it snows<input type="range" id="amount" min="0" max="400" value="170"></label></div>
+<div class="intro"><h1>Winter comes into your room</h1><p>The cold follows the story. It creeps in as you arrive, bites when the wolves are close, and lets go at the end, when your own warm room comes back. Tap the four moments above, or move the sliders yourself.</p><small>A drawn sketch with a pretend room, not the game. It has not been tried on a Quest.</small></div>
+<div class="stone flock"><h2>Five you will want to save</h2><p>Real great auks had small eyes. These have big ones, set in a larger version of the white patch the real bird had. Each has a job in the story and its own way of moving. They have no names yet, so that is yours to do.</p><div id="five"></div></div>
+<section class="wood"><div><h2>Carving for the wolves</h2><p>Sköll and Hati are long looping beasts, after the carved church at Urnes. They run round your table like a living frame, winding through themselves, and close in on the sun and moon.</p></div><svg id="beast" viewBox="0 0 600 340" role="img" aria-label="An interlaced wolf chasing a red sun"></svg></section>
+<section class="page"><svg viewBox="0 0 600 420" role="img" aria-label="Ink drawing of Skaði on skis with a bow"><g fill="none" stroke="#1c2a30" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 372C180 384 380 380 520 352q24-8 20-26M90 392c130 8 290 4 440-22"/>
+<path d="M250 180c-30 50-54 90-60 128l150 4c0-50-14-96-36-134z" fill="#7fa3b3"/><path d="M226 232l96 6M210 268l124 6M200 306l136 6"/>
+<path d="M226 312l-20 58h34l14-56M300 314l22 50h36l-26-50" fill="#eef2ee"/>
+<path d="M252 182c-8-30 0-44 14-52h26c14 14 18 34 12 50z" fill="#7fa3b3"/>
+<path d="M250 100c0-40 62-44 68-4l12 16-12 4c0 22-20 28-40 24-18-4-28-18-28-40z" fill="#eef2ee"/><path d="M294 96q8-7 16 0M302 124l14-2"/><circle cx="303" cy="99" r="2.5" fill="#1c2a30"/>
+<path d="M322 86C312 44 250 44 242 90c-6 40-50 50-78 40 20 26 66 28 92-6 2-24 16-38 38-44z" fill="#4d7485"/><path d="M190 136q34-2 56-32"/>
+<path d="M296 190c40-6 80-8 122-6M262 196c30 24 60 16 84-8" stroke-width="13"/><path d="M296 190c40-6 80-8 122-6M262 196c30 24 60 16 84-8" stroke="#eef2ee" stroke-width="5"/>
+<path d="M404 84c50 40 54 156 4 204M404 84L346 188l62 100M340 188l126-6M452 174l16 8-14 10"/>
+<path d="M470 60l0 28M456 74h28M530 130v24M518 142h24M120 90v24M108 102h24M80 210v24M68 222h24" stroke="#4d7485" stroke-width="3"/></g></svg>
+<div><h2>Ink for the story</h2><p>Skaði, the guide, steps out of an old Icelandic manuscript: wobbly pen lines, thin blue wash, a little funny. The story and level cards would all be drawn this way.</p></div></section>
+<script>{
+const $=i=>document.getElementById(i);
+// One bird: h height, w half width, look pupil offset, lid slant (+ worried, - grumpy), shut 0-1, wing angle.
+let uid=0;
+const bird=b=>{const t=250-b.h,w=b.w,e=t+b.h*.25,[lx,ly]=b.look,eye=d=>{const x=100+d*20,y=e,id='e'+uid++;
+ return `<clipPath id="${id}"><ellipse cx="${x}" cy="${y}" rx="20" ry="23"/></clipPath><ellipse cx="${x}" cy="${y}" rx="19" ry="22" fill="#f4f9fa"/><circle cx="${x+lx}" cy="${y+ly}" r="12" fill="#14222a"/><circle cx="${x+lx-4}" cy="${y+ly-5}" r="4.5" fill="#fff"/><circle cx="${x+lx+5}" cy="${y+ly+5}" r="2.5" fill="#d6492a"/><path d="M${x-22} ${y-26}h44V${y-22+b.shut*34+d*b.lid}L${x-22} ${y-22+b.shut*34-d*b.lid}z" fill="#1b2a32" clip-path="url(#${id})"/>`},
+ wing=d=>`<path d="M${100+d*(w-8)} ${t+b.h*.46}q${d*26} ${b.h*.12} ${d*12} ${b.h*.36}q${-d*22} -8 ${-d*14} ${-b.h*.36}z" fill="#2c424d" stroke="#8fa9b3" stroke-width="2" transform="rotate(${-d*b.wing} ${100+d*(w-8)} ${t+b.h*.46})"/>`;
+ return `<path d="M${100-w*.6} 256q8-16 22-6l4 6zM${100+w*.6} 256q-8-16-22-6l-4 6z" fill="#3c525d"/>
+<path d="M100 ${t}C${100+w*.95} ${t} ${100+w*.8} ${t+b.h*.36} ${100+w} ${t+b.h*.6}C${100+w*1.12} ${t+b.h*.9} ${100+w*.6} 251 100 251S${100-w*1.12} ${t+b.h*.9} ${100-w} ${t+b.h*.6}C${100-w*.8} ${t+b.h*.36} ${100-w*.95} ${t} 100 ${t}z" fill="#1b2a32"/>
+<path d="M100 ${t+b.h*.44}C${100+w*.7} ${t+b.h*.44} ${100+w*.95} 246 100 246S${100-w*.7} ${t+b.h*.44} 100 ${t+b.h*.44}z" fill="#eef5f6"/>${eye(-1)}${eye(1)}
+<path d="M86 ${e+16}q14-15 28 0 2 17-14 27-16-10-14-27z" fill="#53707d" stroke="#101b21" stroke-width="3"/><path d="M89 ${e+25}q11 7 22 0" fill="none" stroke="#dbe8ec" stroke-width="2.5"/>${b.extra?b.extra(t,e):''}${wing(-1)}${wing(1)}`};
+const five=[
+{h:128,w:44,look:[0,-3],lid:-5,shut:.08,wing:58,name:'The small brave one',does:'Always first, never ready. Runs at a gap, stops at the edge, then looks back at you.',extra:t=>`<path d="M100 ${t+3}q-10-16-2-24M100 ${t+3}q6-14 14-15" fill="none" stroke="#1b2a32" stroke-width="5" stroke-linecap="round"/>`},
+{h:196,w:42,look:[6,5],lid:9,shut:.14,wing:14,name:'The worrier',does:'Counts the others, over and over. Will not go home until everyone is out of the ice.'},
+{h:172,w:62,look:[-4,3],lid:-9,shut:.3,wing:4,name:'The old grump',does:'Has frost in its beard and pretends not to need you. Leans on your finger when the wind blows.',extra:(t,e)=>`<path d="M74 ${e+37}q8 6 12 0 6 9 14 5 8 4 14-5 5 6 12 0-2 22-12 20-6 16-14 14-10 2-14-14-11 1-12-20z" fill="#cfe1e8" stroke="#8fa9b3" stroke-width="2"/>`},
+{h:168,w:50,look:[3,-7],lid:0,shut:0,wing:24,name:'The dreamer',does:'Stops to watch the snow you throw. Easily lost, and the first to see the sun return.',extra:t=>`<path d="M66 ${t+15}q32-34 68 0-34-13-68 0z" fill="#f4f9fa"/>`},
+{h:182,w:54,look:[0,7],lid:6,shut:.2,wing:-14,name:'The keeper',does:'Found deepest in the ice, wrapped round the last egg. The whole journey is for this one.',extra:()=>`<ellipse cx="100" cy="224" rx="23" ry="29" fill="#dbe9e4" stroke="#6f8f98" stroke-width="3"/><path d="M88 212l5 6M108 206l-3 8M112 226l-7 3M94 236l5-5" stroke="#53707d" stroke-width="4" stroke-linecap="round"/>`}];
+$('syms').innerHTML=five.map((b,i)=>`<symbol id="a${i}" viewBox="25 20 150 240">${bird(b)}</symbol>`).join('');
+$('five').innerHTML=five.map(b=>`<div><svg viewBox="20 30 160 230" role="img" aria-label="${b.name}">${bird(b)}</svg><h3>${b.name}</h3><p>${b.does}</p></div>`).join('');
+// Two strands that cross at every multiple of pi, alternately over and under.
+function braid(at,n,w){let under='',over='';
+ const piece=(s,a,b,width)=>{let d='';for(let i=0;i<=14;i++){const p=at(a+(b-a)*i/14,s);d+=(i?'L':'M')+p.map(v=>v.toFixed(1)).join(' ')}
+  return `<path d="${d}" fill="none" stroke="#1d343e" stroke-width="${width+7}"/><path d="${d}" fill="none" stroke="${s>0?'#d5e5ea':'#7fa9ba'}" stroke-width="${width}"/>`};
+ for(let k=0;k<n;k++)for(const s of[1,-1]){const h=piece(s,k-.54,k+.54,s>0?w:w*.55);(k%2===0)===(s>0)?over+=h:under+=h}
+ return under+over}
+const ring=(t,r=1)=>[600+500*r*Math.cos(t),640+118*r*Math.sin(t)],rad=Math.PI/180;
+const wolf=(from,to,n)=>braid((k,s)=>{const t=(from+(to-from)*(k+.5)/n)*rad,[x,y]=ring(t),nx=118*Math.cos(t),ny=500*Math.sin(t),q=s*17*Math.sin(k*Math.PI)/Math.hypot(nx,ny);return[x+nx*q,y+ny*q]},n,11);
+const head=(deg,size,turn)=>{const[x,y]=ring(deg*rad);return `<use href="#wolf" width="120" height="80" transform="translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-6 -40)"/>`};
+const ball=(deg,r,c)=>{const[x,y]=ring(deg*rad);return `<circle cx="${x}" cy="${y-14}" r="${r}" fill="${c}" stroke="#1d343e" stroke-width="4"/><circle cx="${x}" cy="${y-14}" r="${r*.55}" fill="none" stroke="#1d343e" stroke-width="3"/>`};
+$('front').innerHTML='<g class="w">'+wolf(190,112,8)+head(112,.95,3)+'</g>'+ball(76,27,'#d6492a');
+$('back').innerHTML='<g class="w">'+wolf(48,-18,6)+'</g>'+`<g class="w"><g transform="translate(${ring(-18*rad).join(' ')}) scale(-.7 .7) rotate(-14) translate(-6 -40)"><use href="#wolf" width="120" height="80"/></g></g>`+ball(-46,17,'#edf5f7');
+$('birds').innerHTML=[[572,268,40,3],[590,350,44,1],[540,428,50,2],[592,530,54,0]].map(([x,y,w,i])=>`<use href="#a${i}" x="${x}" y="${y}" width="${w}" height="${w*1.6}"/>`).join('');
+$('beast').innerHTML=braid((k,s)=>[50+(k+.5)*52,190+s*62*Math.sin(k*Math.PI)-k*4],6,30)+'<use href="#wolf" width="120" height="80" transform="translate(352 172) scale(1.35) translate(0 -40)"/><circle cx="540" cy="90" r="34" fill="#d6492a"/><circle cx="540" cy="90" r="19" fill="none" stroke="#20353c" stroke-width="5"/>';
+const cold=$('cold'),amount=$('amount'),c=$('fall'),g=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)');
+const tint=()=>$('tint').style.opacity=cold.value/100;
+const flakes=Array.from({length:400},()=>({x:Math.random(),y:Math.random(),z:Math.random()**2,p:Math.random()*6}));
+let W=0,H=0,last=0;
+function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;g.clearRect(0,0,W,H);g.fillStyle='#f2f9fb';
+ for(const f of flakes.slice(0,+amount.value)){if(!still.matches){f.y=(f.y+dt*(.04+f.z*.13))%1.05;f.x=(f.x+dt*.012+1)%1}
+  g.globalAlpha=.45+f.z*.5;g.beginPath();g.arc(f.x*W+Math.sin(now/1500+f.p)*8,f.y*H,1+f.z*3.6,0,7);g.fill()}}
+function loop(t){draw(t);if(!still.matches)requestAnimationFrame(loop)}
+const size=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);draw(last)});size.observe(c);
+const moments=[['You arrive',22,60,'A few flakes drift past. Your room is still yours, just a little blue.'],['A face in the ice',50,170,'You wipe the frost away and someone looks back at you.'],['The wolves are close',82,390,'The room goes dark and the snow thickens. The birds huddle against your hand.'],['The thaw',0,0,'The blue lifts, the mountain turns green, and the warm lamp is back. You had forgotten it was warm.']];
+$('moments').innerHTML=moments.map((m,i)=>`<button id="m${i}" aria-pressed="false">${m[0]}</button>`).join('');
+const pick=i=>{moments.forEach((m,j)=>$('m'+j).setAttribute('aria-pressed',j===i));$('room').classList.toggle('thaw',i===3);if(i<0)return;cold.value=moments[i][1];amount.value=moments[i][2];$('say').textContent=moments[i][3];tint();if(still.matches)draw(last)};
+moments.forEach((m,i)=>$('m'+i).onclick=()=>pick(i));
+cold.oninput=()=>{pick(-1);tint()};amount.oninput=()=>{pick(-1);if(still.matches)draw(last)};pick(1);requestAnimationFrame(loop);
+}</script></body></html>
