@@ -6,6 +6,7 @@ import { Lowering } from '../hands/lowering'
 import { SIZE } from '../mountain/mountainMap'
 import { handleAt } from '../room/Handles'
 import { stoneAt, type StoneId } from '../room/Stones'
+import { createMountainSurface } from '../snow/mountainSurface'
 import type { World } from '../world'
 import { Carry, settleHeight, type Standing } from './carry'
 import { insideOutline, mountainWidth } from './placement'
@@ -75,6 +76,7 @@ export function ArPlay({ world, place }: Props) {
     carry: new Carry(),
     carriers: [false, false],
     walls: [] as Surface[],
+    mountain: null as Surface | null,
     /** Where the storm hand was, to feel it sweep. */
     lowering: new Lowering(),
     swept: null as THREE.Vector3 | null,
@@ -140,6 +142,7 @@ export function ArPlay({ world, place }: Props) {
         .catch(() => { /* It simply keeps its place in the room's own space. */ })
     }
 
+    const mountain = (s.mountain ??= createMountainSurface(world, group))
     group.visible = s.looking === null
     if (s.looking !== null) {
       s.looking += Math.min(delta, 0.05)
@@ -237,12 +240,12 @@ export function ArPlay({ world, place }: Props) {
       else stroke.end()
 
       // Away from the mountain the hands have powers of their own.
-      const starts = hand.pinched && grip === 'none' && stone === null
+      const starts = hand.pinched && grip !== 'near' && stone === null
       if (i === THROW_HAND) {
-        if (starts) world.power.begin(hand.point, findSurfaces(frame, space, s.walls))
+        if (starts) world.power.begin(hand.point, [mountain, ...findSurfaces(frame, space, s.walls)])
         else if (hand.pinching) world.power.move(hand.point, delta)
         else world.power.end()
-      } else if (starts) world.power.startBlowing(findSurfaces(frame, space, s.walls))
+      } else if (starts) world.power.startBlowing([mountain, ...findSurfaces(frame, space, s.walls)])
       else if (hand.pinching) world.power.blow(hand.point, hand.direction, delta)
       else world.power.stopBlowing()
       const strength = world.power.isHolding(i) ? 0 : stroke.shape !== null ? 2 : grip === 'near' ? 1 : grip === 'far' ? 0.4 : 0

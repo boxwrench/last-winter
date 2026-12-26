@@ -64,7 +64,9 @@ void main() {
   vec3 V = normalize(vToViewer);
 
   vec2 texel = vec2(1.0 / 512.0, 0.0);
-  float raised = dot(texture2D(uSnow, vUv).rg, vec2(1.0));
+  vec4 held = texture2D(uSnow, vUv);
+  float raised = held.r + held.g;
+  float ice = held.b;
   float west = dot(texture2D(uSnow, vUv - texel.xy).rg, vec2(1.0));
   float east = dot(texture2D(uSnow, vUv + texel.xy).rg, vec2(1.0));
   float back = dot(texture2D(uSnow, vUv + texel.yx).rg, vec2(1.0));
@@ -74,7 +76,10 @@ void main() {
 
   float fresh = smoothstep(0.1, 0.8, raised);
   float sea = vEdgeSea.y * (1.0 - fresh);
-  float rock = smoothstep(1.05, 1.7, length(vSlope)) * (1.0 - fresh) * (1.0 - sea);
+  float cliff = smoothstep(1.05, 1.7, length(vSlope)) * (1.0 - fresh) * (1.0 - sea);
+  // Wind lays the shelves bare in ragged patches.
+  float bare = smoothstep(0.35, 0.65, held.a + (noise(ground * 0.7) - 0.5) * 0.5) * (1.0 - fresh) * (1.0 - smoothstep(0.02, 0.15, sea));
+  float rock = max(cliff, bare);
 
   // Clumped powder, only as fine as the eye can hold steady.
   float grainFade = (1.0 - smoothstep(0.12, 0.4, max(fwidth(ground.x), fwidth(ground.y)))) * (1.0 - rock) * (1.0 - sea);
@@ -111,14 +116,16 @@ void main() {
     stone = mix(vec3(0.12, 0.20, 0.27), vec3(0.34, 0.46, 0.54), beds * 0.75 + strokes * 0.25);
     stone *= 1.0 - crack * 0.6;
     // Frost has settled in the cuts, so the pictures read pale against the slate.
-    stone = mix(stone, vec3(0.74, 0.88, 0.94), cutIn * 0.82);
+    // Only the cliffs are carved; a bared shelf is plain stone.
+    float carved = smoothstep(0.0, 0.4, cliff);
+    stone = mix(stone, vec3(0.74, 0.88, 0.94), cutIn * 0.82 * carved);
     // Ice hangs from the ledge above.
     float drip = noise(vec2(arc * 1.1, band * 5.0));
-    float hang = smoothstep(1.02 - drip * drip * 0.75, 1.06 - drip * drip * 0.6, v);
+    float hang = smoothstep(1.02 - drip * drip * 0.75, 1.06 - drip * drip * 0.6, v) * carved;
     stone = mix(stone, vec3(0.66, 0.87, 0.95), hang * 0.85);
 
     vec3 across = normalize(vec3(ground.y, 0.0, -ground.x) + vec3(1e-4, 0.0, 0.0));
-    chisel = (across * (cutSide - cutIn) + vec3(0.0, 1.0, 0.0) * (cutUp - cutIn)) * (1.0 - hang) * 1.1
+    chisel = (across * (cutSide - cutIn) + vec3(0.0, 1.0, 0.0) * (cutUp - cutIn)) * (1.0 - hang) * 1.1 * carved
       + across * (strokes - 0.5) * 0.25;
   }
   vec3 snow = mix(vec3(0.83, 0.90, 0.95), vec3(0.97, 0.985, 1.0), max(fresh, noise(ground * 0.2)));
@@ -132,6 +139,21 @@ void main() {
   // Ice along the shore.
   color = mix(color, vec3(0.62, 0.86, 0.93), smoothstep(0.12, 0.4, sea) * (1.0 - smoothstep(0.45, 0.62, sea)) * 0.8);
 
+  // Thrown frost glazes whatever it strikes: snow, stone and sea alike.
+  float glaze = smoothstep(0.25, 0.6, ice + (noise(ground * 0.9) - 0.5) * 0.35);
+  float glass = 0.0;
+  if (glaze > 0.0) {
+    // Long curling lines in the ice, in the carvers' manner, and a few white cracks.
+    float flow_ = noise(ground * 0.16 + 5.0) * 0.7 + noise(ground * 0.33) * 0.3;
+    float curls = cut(flow_ * 9.0, 0.06);
+    float crackAt2 = abs(noise(ground * 0.45 + 20.0) - 0.5);
+    float cracks = 1.0 - smoothstep(0.0, 0.02 + fwidth(crackAt2), crackAt2);
+    vec3 sheet = mix(vec3(0.20, 0.50, 0.64), vec3(0.50, 0.78, 0.88), noise(ground * 0.3 + 3.0));
+    sheet = mix(sheet, vec3(0.86, 0.97, 1.0), max(curls * 0.75, cracks * 0.6));
+    color = mix(color, sheet, glaze * 0.88);
+    glass = glaze;
+  }
+
   vec3 N = normalize(normalize(vec3(slope.x, 1.0, slope.y)) + chisel * rock);
   float shadow = texture2D(uShadow, vUv).r;
   float sun = max(0.0, dot(N, uSun)) * shadow;
@@ -140,6 +162,8 @@ void main() {
   // Light leaking through thin crests and round the edge of the shape.
   float rim = pow(1.0 - max(0.0, dot(shapeNormal, V)), 3.0);
   lit += vec3(0.30, 0.52, 0.66) * rim * 0.22 * (1.0 - rock);
+
+  lit += vec3(0.8, 0.95, 1.0) * pow(max(0.0, dot(shapeNormal, normalize(uSun + V))), 60.0) * glass * shadow * 0.8;
 
   // Sparkle: scattered crystals that catch the sun from just this angle.
   vec2 crystal = ground * 1.9;

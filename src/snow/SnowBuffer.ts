@@ -3,6 +3,7 @@ import { SIZE } from '../mountain/mountainMap'
 import { withPreservedRenderTarget } from '../rendering/renderTargetState'
 import { quadVertexShader } from './gpu'
 import { LOOSE_SNOW_SLOPE, MIN_FLOW_PER_WIDTH, SLIDE_RATE } from './slide'
+import { BARES, MAX_TOUCHES, type Touch, touchChunk } from './touches'
 import { growth, MAX_SHAPES, type SnowShape, snowShapeChunk } from './snowShape'
 
 const RESOLUTION = 512
@@ -15,6 +16,7 @@ uniform float uSliding;
 uniform float uClear;
 varying vec2 vUv;
 ${snowShapeChunk}
+${touchChunk}
 const float TEXEL = 1.0 / ${RESOLUTION.toFixed(1)};
 const float HOLDS = ${((LOOSE_SNOW_SLOPE * SIZE) / RESOLUTION).toFixed(6)};
 
@@ -24,31 +26,51 @@ float heightAt(vec2 uv) {
 }
 
 // Mirrors slideStep in slide.ts.
-float flow(float from, float to) {
-  float moved = min(from * 0.25, ${SLIDE_RATE.toFixed(2)} * max(0.0, from - to - HOLDS));
+float flow(float from, float to, float loose) {
+  float moved = min(from * 0.25, ${SLIDE_RATE.toFixed(2)} * max(0.0, from - to - HOLDS)) * loose;
   return moved < ${((MIN_FLOW_PER_WIDTH * SIZE) / RESOLUTION).toFixed(6)} ? 0.0 : moved;
 }
 
 void main() {
-  float here = heightAt(vUv);
+  vec4 was = texture2D(uSnow, vUv);
+  float here = was.r + was.g;
+  float ice = was.b;
+  float bare = was.a; // Blown clear, down to the stone
   if (uSliding > 0.5) {
     float a = heightAt(vUv + vec2(TEXEL, 0.0));
     float b = heightAt(vUv - vec2(TEXEL, 0.0));
     float c = heightAt(vUv + vec2(0.0, TEXEL));
     float d = heightAt(vUv - vec2(0.0, TEXEL));
-    here += flow(a, here) - flow(here, a) + flow(b, here) - flow(here, b)
-      + flow(c, here) - flow(here, c) + flow(d, here) - flow(here, d);
+    float la = 1.0 - max(ice, texture2D(uSnow, vUv + vec2(TEXEL, 0.0)).b);
+    float lb = 1.0 - max(ice, texture2D(uSnow, vUv - vec2(TEXEL, 0.0)).b);
+    float lc = 1.0 - max(ice, texture2D(uSnow, vUv + vec2(0.0, TEXEL)).b);
+    float ld = 1.0 - max(ice, texture2D(uSnow, vUv - vec2(0.0, TEXEL)).b);
+    here += flow(a, here, la) - flow(here, a, la) + flow(b, here, lb) - flow(here, b, lb)
+      + flow(c, here, lc) - flow(here, c, lc) + flow(d, here, ld) - flow(here, d, ld);
   }
   vec2 ground = vec2(vUv.x - 0.5, 0.5 - vUv.y) * ${SIZE.toFixed(1)};
   for (int i = 0; i < ${MAX_SHAPES}; i++) {
     if (i >= uShapeCount) break;
-    here = max(here, shapeHeight(uShapePlace[i], uShapeSize[i], ground));
+    float wanted = shapeHeight(uShapePlace[i], uShapeSize[i], ground);
+    if (wanted > here + 0.05) { ice = 0.0; bare = 0.0; }
+    here = max(here, wanted);
+  }
+  for (int i = 0; i < ${MAX_TOUCHES}; i++) {
+    if (i >= uTouchCount) break;
+    float felt = touchFelt(ground, uTouch[i]);
+    float blown = uTouch[i].w * felt * (1.0 - ice);
+    // The ground shows only once the loose snow on it has gone.
+    if (here < 0.4) bare = min(1.0, bare + blown * ${BARES.toFixed(3)});
+    here = max(0.0, here - blown);
+    ice = max(ice, uFreeze[i] * felt);
   }
   here *= 1.0 - uClear;
+  ice *= 1.0 - uClear;
+  bare *= 1.0 - uClear;
   // Sixteen bits would round away slow trickles and shrink every hill, so the
   // height is kept in two parts, coarse and fine. Their sum still blends smoothly.
   float coarse = floor(here * 16.0) / 16.0;
-  gl_FragColor = vec4(coarse, here - coarse, 0.0, 1.0);
+  gl_FragColor = vec4(coarse, here - coarse, ice, bare);
 }
 `
 
@@ -74,6 +96,9 @@ export class SnowBuffer {
         uSliding: { value: 0 },
         uClear: { value: 0 },
         uShapeCount: { value: 0 },
+        uTouchCount: { value: 0 },
+        uTouch: { value: Array.from({ length: MAX_TOUCHES }, () => new THREE.Vector4()) },
+        uFreeze: { value: new Array(MAX_TOUCHES).fill(0) },
         uShapePlace: { value: Array.from({ length: MAX_SHAPES }, () => new THREE.Vector4()) },
         uShapeSize: { value: Array.from({ length: MAX_SHAPES }, () => new THREE.Vector4()) },
       },
@@ -87,22 +112,32 @@ export class SnowBuffer {
     return this.targets[0].texture
   }
 
-  public update(gl: THREE.WebGLRenderer, dt: number, shapes: readonly SnowShape[]): void {
+  public update(gl: THREE.WebGLRenderer, dt: number, shapes: readonly SnowShape[], touches: readonly Touch[]): void {
     const { uniforms } = this.material
     uniforms.uShapeCount.value = shapes.length
     shapes.forEach((shape, i) => {
       uniforms.uShapePlace.value[i].set(shape.x, shape.z, Math.sin(shape.heading), Math.cos(shape.heading))
       uniforms.uShapeSize.value[i].set(shape.length, shape.width, shape.height, growth(shape.age))
     })
+    touches.forEach(({ x, z, radius, blow, freeze }, i) => {
+      uniforms.uTouch.value[i].set(x, z, radius, blow)
+      uniforms.uFreeze.value[i] = freeze
+    })
+    // Touches add up, so they go into one pass only.
+    uniforms.uTouchCount.value = touches.length
     this.owed = Math.min(this.owed + dt, STEP * MOST_STEPS)
     let steps = Math.floor(this.owed / STEP + 1e-4)
     this.owed = Math.max(0, this.owed - steps * STEP)
-    if (steps === 0 && shapes.length > 0) {
+    if (steps === 0 && shapes.length + touches.length > 0) {
       uniforms.uSliding.value = 0
       this.pass(gl)
     }
     uniforms.uSliding.value = 1
-    for (; steps > 0; steps -= 1) this.pass(gl)
+    for (; steps > 0; steps -= 1) {
+      this.pass(gl)
+      uniforms.uTouchCount.value = 0
+    }
+    uniforms.uTouchCount.value = 0
   }
 
   public clear(gl: THREE.WebGLRenderer): void {

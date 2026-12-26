@@ -5,7 +5,8 @@ import { Storm } from './cold/storm'
 import { createHand, type HandState } from './hands/readHands'
 import { RaiseStroke } from './hands/raiseStroke'
 import { RoomPower } from './room/roomPower'
-import { insideEdge } from './mountain/mountainMap'
+import { SnowTouches } from './snow/touches'
+import { insideEdge, seaAt } from './mountain/mountainMap'
 import { ShapeQueue } from './snow/ShapeQueue'
 import { SnowField } from './snow/SnowField'
 import { Story } from './story/story'
@@ -21,6 +22,7 @@ export type Grip = 'none' | 'far' | 'near'
 /** Everything that changes while playing. Components move and draw it. */
 export class World {
   public readonly shapes = new ShapeQueue()
+  public readonly touches = new SnowTouches()
   public readonly field = new SnowField()
   /** One stroke per hand. The mouse uses the first. */
   public readonly strokes = [new RaiseStroke(this.shapes), new RaiseStroke(this.shapes)]
@@ -51,6 +53,11 @@ export class World {
     return above < REACH ? 'near' : above < SHOWS_FROM ? 'far' : 'none'
   }
 
+  /** Open sea, where a bird that is still far from home cannot stand. */
+  public isWater(x: number, z: number): boolean {
+    return seaAt(x, z) > 0.3 && this.field.getIce(x, z) < 0.5
+  }
+
   /** Moves the story on, and the room's cold with it. */
   public tell(delta: number, rubbed: number): void {
     this.story.update(delta, rubbed)
@@ -70,6 +77,7 @@ export class World {
   public startAgain(): void {
     for (const stroke of this.strokes) stroke.end()
     this.shapes.clear()
+    this.touches.clear()
     this.field.clear()
     this.power.clear()
     this.storm.calm()

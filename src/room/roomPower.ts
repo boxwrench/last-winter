@@ -8,6 +8,8 @@ export interface Surface {
   readonly normal: THREE.Vector3
   /** Metres along a ray to this surface, or null if it misses. `direction` has length 1. */
   hit(from: THREE.Vector3, direction: THREE.Vector3): number | null
+  /** Set by a surface that answers in its own way, as the mountain does. */
+  touched?(at: THREE.Vector3, how: 'freeze' | 'blow', delta: number): void
 }
 
 /** A flat surface found by the headset: its y axis stands out of it, its outline lies in x and z. */
@@ -142,6 +144,12 @@ export class RoomPower {
     if (!this.blowingAt) return
     const hit = nearest(this.blowingAt, from, direction, BLOWS_TO)
     this.blowsTo = hit?.away ?? BLOWS_TO
+    if (hit?.surface.touched) {
+      const at = from.clone().addScaledVector(direction, hit.away)
+      hit.surface.touched(at, 'blow', delta)
+      if (Math.random() < delta * 14) this.bursts.push({ at, normal: direction.clone().setY(0.5).normalize(), size: 0.12 })
+      return
+    }
     this.untilMark -= delta
     if (this.untilMark > 0 || !hit) return
     this.untilMark = MARKS_EVERY
@@ -219,7 +227,10 @@ export class RoomPower {
       const direction = bolt.velocity.clone().divideScalar(speed)
       const hit = nearest(bolt.surfaces, bolt.at, direction, speed * delta)
       bolt.at.addScaledVector(direction, hit?.away ?? speed * delta)
-      if (hit) this.land(bolt.at, hit.surface.normal, direction)
+      if (hit?.surface.touched) {
+        hit.surface.touched(bolt.at, 'freeze', delta)
+        this.bursts.push({ at: bolt.at.clone(), normal: UP })
+      } else if (hit) this.land(bolt.at, hit.surface.normal, direction)
       else if (bolt.age > 1.6) this.bursts.push({ at: bolt.at.clone(), normal: UP })
       if (hit || bolt.age > 1.6) this.remove(this.bolts, bolt)
     }
@@ -243,7 +254,7 @@ export class RoomPower {
 
   private land(at: THREE.Vector3, facing: THREE.Vector3, direction: THREE.Vector3): void {
     const normal = this.outward(facing, direction)
-    this.addFrost(at, normal, 0.75)
+    this.addFrost(at, normal, 1)
     this.addSpire(at.clone(), normal, 0.3)
     this.bursts.push({ at: at.clone(), normal })
   }

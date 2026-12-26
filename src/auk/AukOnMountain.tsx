@@ -72,7 +72,7 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     ice.visible = story.isFrozen
     ice.material.uniforms.uThaw.value = story.thaw
     ice.material.uniforms.uTime.value = s.time
-    if (!story.isFrozen) mind.update(delta, { hands, storm: world.storm.strength, cold: world.cold, heightAt })
+    if (!story.isFrozen) mind.update(delta, { hands, storm: world.storm.strength, cold: world.cold, heightAt, isWater: (x, z) => world.isWater(x, z) })
 
     const ground = heightAt(mind.x, mind.z)
     s.y = s.y === null ? ground : s.y + (ground - s.y) * (1 - Math.exp(-delta * 14))

@@ -2,23 +2,13 @@ import { OrbitControls } from '@react-three/drei'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { insideEdge, SIZE } from '../mountain/mountainMap'
+import { SIZE } from '../mountain/mountainMap'
+import { meetSnow } from '../snow/mountainSurface'
 import type { World } from '../world'
 
 /** Units a held mouse lifts the snow each second. */
 const LIFT_SPEED = 9
 export const TABLE_Y = 0.755
-
-/** Finds where a ray meets the snow, walking along it. Both in mountain units. */
-function meetSnow(world: World, ray: THREE.Ray, out: THREE.Vector3): boolean {
-  for (let d = 0; d < 600; d += 0.7) {
-    ray.at(d, out)
-    if (Math.max(Math.abs(out.x), Math.abs(out.z)) < SIZE / 2 && out.y <= world.field.getHeight(out.x, out.z)) {
-      return insideEdge(out.x, out.z) > 1
-    }
-  }
-  return false
-}
 
 /** Plays with a mouse or finger: hold on the snow to raise it, drag to draw a ramp, drag elsewhere to look. */
 export function ScreenPlay({ world, place }: {

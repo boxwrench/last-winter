@@ -291,6 +291,13 @@ run('storm: pretend headset: a raised left hand calls a blizzard, a pinch blows 
   await left(-0.3, -0.95, -0.2)
   await page.waitForTimeout(2300)
   await page.screenshot({ path: `${SHOTS}/storm-ice.png` })
+  await page.evaluate(() => {
+    const { at } = window.__winter.world.power.spires[7]
+    window.quest.position.set(at.x, 0.75, at.z + 1)
+    window.quest.quaternion.set(-0.1, 0, 0, 0.99).normalize()
+  })
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: `${SHOTS}/storm-ice-close.png` })
   const ice = await page.evaluate(() => window.__winter.world.power.spires.length)
   check(ice > 15, `dropping the hand raised only ${ice} spires`)
   check(errors.length === 0, errors.join('\n'))
@@ -360,6 +367,56 @@ run('auk: pretend headset with controllers: the bird comes to a patient hand, fl
   await beside(20, 12, 10)
   await page.waitForTimeout(60)
   check(await mood() === 'scared', `at a fast hand it was ${await mood()}`)
+  check(errors.length === 0, errors.join('\n'))
+  await page.close()
+})
+
+run('ice: pretend headset: wind strips snow, a throw freezes the sea, both copies agree', async () => {
+  const { page, errors } = await enterQuest()
+  await page.evaluate(() => {
+    const { world, place } = window.__winter
+    world.storm.calm()
+    window.quest.hands.left.position.set(-0.5, 1, 0.3)
+    const [x, y, z] = place(0, 0, 0)
+    window.quest.position.set(x, y + 0.62, z + 0.85)
+    window.quest.quaternion.set(-0.3, 0, 0, 0.95).normalize()
+    world.shapes.add({ x: 24, z: 16, heading: 0, length: 0, width: 14, height: 11, age: 0 })
+    world.shapes.add({ x: -26, z: 24, heading: 0, length: 0, width: 14, height: 11, age: 0 })
+  })
+  await page.waitForTimeout(800)
+  await page.evaluate(() => {
+    const { world } = window.__winter
+    world.touches.freeze(0, 42)
+    world.touches.freeze(-26, 24)
+    const start = performance.now()
+    let last = start
+    // The page itself sleeps in a headset, so its own clock is used.
+    const timer = setInterval(() => {
+      const now = performance.now()
+      world.touches.blow(24, 16, (now - last) / 1000)
+      last = now
+      if (now - start > 2600) clearInterval(timer)
+    }, 14)
+  })
+  await page.waitForTimeout(3000)
+  await page.screenshot({ path: `${SHOTS}/mountain-ice.png` })
+  await page.evaluate(() => {
+    const [x, y, z] = window.__winter.place(0, 5, 25)
+    window.quest.position.set(x, y + 0.24, z + 0.36)
+    window.quest.quaternion.set(-0.28, 0, 0, 0.96).normalize()
+  })
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: `${SHOTS}/mountain-close.png` })
+  const found = await page.evaluate(() => {
+    const { world, drawn } = window.__winter
+    let worst = 0
+    for (let x = -40; x <= 40; x += 4) for (let z = 0; z <= 44; z += 4) worst = Math.max(worst, Math.abs(world.field.getOffset(x, z) - drawn(x, z)))
+    return { worst, blown: world.field.getOffset(24, 16), held: world.field.getOffset(-26, 24), sea: world.isWater(0, 42) }
+  })
+  check(found.blown < 1, `wind left ${found.blown} of the hill`)
+  check(found.held > 7, `frozen snow fell to ${found.held}`)
+  check(!found.sea, 'the sea did not freeze')
+  check(found.worst < 1, `drawn and walked snow differ by ${found.worst}`)
   check(errors.length === 0, errors.join('\n'))
   await page.close()
 })

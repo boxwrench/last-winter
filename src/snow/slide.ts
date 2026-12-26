@@ -18,6 +18,7 @@ export const MAX_RAISED = 16
 export function slideStep(
   raised: Float32Array, scratch: Float32Array, points: number, cell: number,
   firstRow: number, lastRow: number, firstColumn: number, lastColumn: number,
+  ice?: Float32Array,
 ): void {
   const holdable = LOOSE_SNOW_SLOPE * cell
   const least = MIN_FLOW_PER_WIDTH * cell
@@ -26,7 +27,9 @@ export function slideStep(
     const excess = Math.abs(drop) - holdable
     if (excess <= 0) return
     const from = drop > 0 ? a : b
-    const flow = Math.min(raised[from] * 0.25, SLIDE_RATE * excess)
+    // Frozen snow holds its shape.
+    const loose = ice ? 1 - Math.max(ice[a], ice[b]) : 1
+    const flow = Math.min(raised[from] * 0.25, SLIDE_RATE * excess) * loose
     if (flow < least) return
     scratch[from] -= flow
     scratch[drop > 0 ? b : a] += flow

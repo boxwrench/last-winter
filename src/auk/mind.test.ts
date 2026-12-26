@@ -3,7 +3,7 @@ import { World } from '../world'
 import { AukMind, type Surroundings } from './mind'
 
 const flat = () => 5
-const quiet: Surroundings = { hands: [], storm: 0, cold: 0.3, heightAt: flat }
+const quiet: Surroundings = { hands: [], storm: 0, cold: 0.3, heightAt: flat, isWater: () => false }
 const live = (mind: AukMind, seconds: number, around: Partial<Surroundings>) => {
   for (let t = 0; t < seconds; t += 1 / 60) mind.update(1 / 60, { ...quiet, ...around })
 }

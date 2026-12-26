@@ -65,13 +65,15 @@ export function Mountain({ world }: { readonly world: World }) {
       shadowOwed.current = true
     }
     world.shapes.step(dt)
-    if (world.shapes.active.length > 0) settling.current = SETTLE_SECONDS
+    world.touches.step(dt)
+    if (world.shapes.active.length + world.touches.now.length > 0) settling.current = SETTLE_SECONDS
     const moving = settling.current > 0
     if (moving) {
       settling.current -= dt
-      buffer.update(gl, dt, world.shapes.active)
+      buffer.update(gl, dt, world.shapes.active, world.touches.now)
       world.field.slide(dt)
       world.field.apply(world.shapes.active)
+      world.field.touch(world.touches.now)
       shadowOwed.current = true
     }
     // Shadows follow at half rate while snow moves, and once more when it stops.

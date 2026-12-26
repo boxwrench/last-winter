@@ -7,6 +7,7 @@ export interface Surroundings {
   readonly storm: number
   readonly cold: number
   heightAt(x: number, z: number): number
+  isWater(x: number, z: number): boolean
 }
 
 const FAST = 90
@@ -84,6 +85,11 @@ export class AukMind {
     this.mood = this.feel(around)
   }
 
+  /** Wind or frost has struck the mountain here. Close by, that is a fright. */
+  public notice(x: number, z: number): void {
+    if (Math.hypot(x - this.x, z - this.z) < 16) this.startled = Math.max(this.startled, 1.6)
+  }
+
   private feel(around: Surroundings): Mood {
     if (this.startled > 0) return 'scared'
     if (this.petted > 0.6) return 'joyful'
@@ -94,11 +100,11 @@ export class AukMind {
     return this.time % 16 < 11 ? 'curious' : 'brave'
   }
 
-  private step(x: number, z: number, delta: number, { heightAt }: Surroundings): boolean {
+  private step(x: number, z: number, delta: number, { heightAt, isWater }: Surroundings): boolean {
     const here = heightAt(this.x, this.z)
     const aheadX = this.x + x * LOOKS_AHEAD
     const aheadZ = this.z + z * LOOKS_AHEAD
-    if (insideEdge(aheadX, aheadZ) < 4 || seaAt(aheadX, aheadZ) > 0) return false
+    if (insideEdge(aheadX, aheadZ) < 4 || isWater(aheadX, aheadZ)) return false
     if (Math.abs(heightAt(aheadX, aheadZ) - here) > CLIMBS * LOOKS_AHEAD) return false
     this.x += x * WALKS * delta
     this.z += z * WALKS * delta

@@ -5,29 +5,54 @@ import { SUN } from '../snow/gpu'
 import type { World } from '../world'
 import { STORM_HAND, THROW_HAND, FROST_STAYS, MAX_FROSTS, MAX_SPIRES, MELTS_IN } from './roomPower'
 
-const CRYSTALS = 6
+const CRYSTALS = 4
 const SPECKS = 900
 const UP = new THREE.Vector3(0, 1, 0)
 const FORWARD = new THREE.Vector3(0, 0, 1)
 /** A steady number from 0 to 1 for each crystal, so it never changes shape as it grows. */
 const chance = (seed: number, n: number) => (Math.abs(Math.sin(seed * 917.3 + n * 78.233)) * 43758.5453) % 1
 
-export function createCrystals(count: number): THREE.InstancedMesh {
-  // Six-sided, like real ice, with a blunt cut point.
-  const profile = [[0.5, 0], [0.42, 0.72], [0.1, 0.97], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y))
+export function createCrystals(count: number, curls = false): THREE.InstancedMesh {
+  // Six-sided, like real ice. Enough rings along it to bend into a curl.
+  const profile = Array.from({ length: 23 }, (_, i) => {
+    const up = i / 22
+    return new THREE.Vector2(up === 1 ? 0 : 0.5 * (1 - up) ** 0.55 * (1 - 0.12 * Math.sin(up * 9)), up)
+  })
   const mesh = new THREE.InstancedMesh(new THREE.LatheGeometry(profile, 6), new THREE.ShaderMaterial({
     transparent: true,
+    side: THREE.DoubleSide,
+    defines: curls ? { CURLS: '' } : {},
     uniforms: { uSun: { value: SUN } },
     vertexShader: `
-      varying vec3 vRoom; varying float vUp;
+      varying vec3 vRoom; varying float vUp; varying vec2 vWrap; varying float vTall;
       void main() {
-        vec4 room = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        vRoom = room.xyz; vUp = position.y;
+        vec3 side = instanceMatrix[0].xyz; vec3 up = instanceMatrix[1].xyz; vec3 deep = instanceMatrix[2].xyz;
+        float tall = length(up);
+        vUp = position.y; vWrap = uv; vTall = tall;
+        vec3 p = instanceMatrix[3].xyz + side * position.x + deep * position.z + up * position.y;
+        #ifdef CURLS
+        // The upper half winds over like a carved ship's prow, each one its own amount.
+        float own = fract(sin(dot(instanceMatrix[3].xz, vec2(127.1, 311.7))) * 43758.5);
+        float t = max(0.0, (position.y - 0.45) / 0.55);
+        float most = own < 0.35 ? 0.25 : 1.6 + own * 2.6;
+        float a = most * t * t;
+        vec3 X = normalize(side); vec3 Y = up / max(tall, 1e-4);
+        // The path bends more the farther it goes, so the tip draws in to a curl.
+        vec3 path = vec3(0.0); float step_ = t / 12.0;
+        for (int i = 0; i < 12; i++) {
+          float b = most * pow((float(i) + 0.5) * step_, 2.0);
+          path += (X * sin(b) + Y * cos(b)) * step_;
+        }
+        p = instanceMatrix[3].xyz + Y * min(position.y, 0.45) * tall + path * 0.55 * tall
+          + (X * cos(a) - Y * sin(a)) * position.x * length(side) + deep * position.z;
+        #endif
+        vec4 room = modelMatrix * vec4(p, 1.0);
+        vRoom = room.xyz;
         gl_Position = projectionMatrix * viewMatrix * room;
       }
     `,
     fragmentShader: `
-      uniform vec3 uSun; varying vec3 vRoom; varying float vUp;
+      uniform vec3 uSun; varying vec3 vRoom; varying float vUp; varying vec2 vWrap; varying float vTall;
       void main() {
         vec3 N = normalize(cross(dFdx(vRoom), dFdy(vRoom)));
         vec3 V = normalize(cameraPosition - vRoom);
@@ -35,8 +60,20 @@ export function createCrystals(count: number): THREE.InstancedMesh {
         float rim = pow(1.0 - dot(N, V), 2.0);
         float sun = max(0.0, dot(N, uSun));
         vec3 ice = mix(vec3(0.10, 0.36, 0.52), vec3(0.62, 0.86, 0.95), vUp * 0.6 + sun * 0.5);
-        ice += rim * vec3(0.35, 0.5, 0.55) + pow(max(0.0, dot(N, normalize(uSun + V))), 40.0) * 0.8;
-        gl_FragColor = vec4(ice, clamp(0.62 + rim * 0.35 + (1.0 - vUp) * 0.15, 0.0, 0.96));
+        // Each face is carved: a cut border, and two strands woven up the middle.
+        float across = fract(vWrap.x * 6.0) * 2.0 - 1.0;
+        float soft = fwidth(across) + 0.02;
+        float up = vUp * vTall;
+        float seen = (1.0 - smoothstep(0.35, 0.9, soft)) * smoothstep(0.12, 0.25, vTall);
+        float border = smoothstep(0.80 - soft, 0.80, abs(across)) * (1.0 - smoothstep(0.92, 0.92 + soft, abs(across)));
+        float wave = sin(up * 30.0) * 0.42;
+        float strands = min(abs(across - wave), abs(across + wave));
+        float weave = 1.0 - smoothstep(0.10, 0.10 + soft, strands);
+        float shade = (1.0 - smoothstep(0.10, 0.30, strands)) - weave;
+        ice = mix(ice, vec3(0.04, 0.22, 0.36), max(shade, 0.0) * 0.6 * seen);
+        ice = mix(ice, vec3(0.88, 0.98, 1.0), max(border * 0.8, weave * (1.0 - smoothstep(0.3, 0.6, vUp)) * 0.75) * seen);
+        ice += rim * vec3(0.25, 0.4, 0.45) + pow(max(0.0, dot(N, normalize(uSun + V))), 40.0) * 0.8;
+        gl_FragColor = vec4(ice, clamp(0.68 + rim * 0.3 + (1.0 - vUp) * 0.15 + border * 0.2, 0.0, 0.96));
         #include <colorspace_fragment>
       }
     `,
@@ -135,7 +172,7 @@ function createSpecks(): THREE.Points {
 export function RoomIce({ world }: { readonly world: World }) {
   const { power } = world
   const parts = useMemo(() => {
-    const made = { crystals: createCrystals(MAX_SPIRES * CRYSTALS), frost: createFrost(), specks: createSpecks() }
+    const made = { crystals: createCrystals(MAX_SPIRES * CRYSTALS, true), frost: createFrost(), specks: createSpecks() }
     for (const part of Object.values(made)) part.frustumCulled = false
     made.crystals.count = made.frost.count = 0
     return made
@@ -157,10 +194,10 @@ export function RoomIce({ world }: { readonly world: World }) {
       s.stand.setFromUnitVectors(UP, normal)
       for (let c = 0; c < CRYSTALS; c += 1) {
         // One tall crystal, the rest leaning out round its foot.
-        const turn = (c + chance(seed, c)) * 1.257
+        const turn = (c + chance(seed, c)) * 2.094
         const out = c === 0 ? 0 : 0.05 + 0.05 * chance(seed, c + 9)
         const tall = height * (c === 0 ? 1 : 0.35 + 0.4 * chance(seed, c + 20))
-        const wide = Math.min(0.09, 0.03 + height * 0.1) * (c === 0 ? 1.15 : 0.8)
+        const wide = Math.min(0.13, 0.035 + height * 0.13) * (c === 0 ? 1.15 : 0.8)
         s.at.set(Math.cos(turn) * out, -0.01, Math.sin(turn) * out).multiplyScalar(Math.min(1, 0.4 + height * 1.5)).applyQuaternion(s.stand).add(at)
         const lean = c === 0 ? 0.06 : 0.28 + 0.2 * chance(seed, c + 30)
         s.lean.setFromEuler(s.tilt.set(Math.sin(turn) * lean, turn, -Math.cos(turn) * lean)).premultiply(s.stand)

@@ -16,7 +16,7 @@ Open http://localhost:5175. Hold on the snow to raise it, drag to draw a ramp, d
 1. Put the headset on and accept **Allow USB debugging**.
 2. With `npm run dev` running: `adb reverse tcp:5175 tcp:5175`
 3. In the Quest browser open http://localhost:5175 and choose **Put it on my table**.
-4. The mountain appears on the table in front of you. Pinch a ring at its front corner to carry it, or both rings to turn it. It drops onto a table it is close to. Away from the mountain, pinch and throw with the right hand; reach up with the left to call a blizzard, let it drop to raise ice from the floor round the mountain, or pinch it to blow. The story opens with a bird in the ice: rub it free. All names are in `src/story/names.ts`. A controller's trigger works as a pinch. With no room setup on the Quest, stand-in walls 2.4 m away catch the frost. Pinch the snow and lift to raise it; pinch and drag for a ramp.
+4. The mountain appears on the table in front of you. Pinch a ring at its front corner to carry it, or both rings to turn it. It drops onto a table it is close to. Away from the mountain, pinch and throw with the right hand; reach up with the left to call a blizzard, let it drop to raise ice from the floor round the mountain, or pinch it to blow. Aimed at the mountain, wind strips loose snow and a throw freezes what it hits, sea included. The story opens with a bird in the ice: rub it free. All names are in `src/story/names.ts`. A controller's trigger works as a pinch. With no room setup on the Quest, stand-in walls 2.4 m away catch the frost. Pinch the snow and lift to raise it; pinch and drag for a ramp.
 5. Touch the stones with a fingertip: **Colder**, **Start again**, **Bring here**.
 
 After you leave, the page shows how smoothly it ran.
