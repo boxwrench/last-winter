@@ -10,6 +10,9 @@ import { insideEdge, seaAt } from './mountain/mountainMap'
 import { ShapeQueue } from './snow/ShapeQueue'
 import { SnowField } from './snow/SnowField'
 import { Story } from './story/story'
+import type { StoneId } from './room/Stones'
+import type { Cue } from './sound/mix'
+import { RunLog } from './xr/runLog'
 import { FrameStats } from './xr/frameStats'
 
 /** How far above the snow a hand can take hold of it, in mountain units: about 30 cm. */
@@ -37,6 +40,12 @@ export class World {
   /** What the hands do to the real room, away from the mountain. */
   public readonly power = new RoomPower()
   public readonly storm = new Storm()
+  /** Sounds waiting to be played, from nowhere in particular. */
+  public readonly cues: Cue[] = []
+  /** What moved the mountain, and how smoothly it ran. */
+  public readonly log = new RunLog()
+  /** The stone being pressed, and how far. */
+  public pressing: { stone: StoneId | null; progress: number } = { stone: null, progress: 0 }
   public story = new Story()
   /** True once someone sets the cold by hand; the story then leaves it alone. */
   private hasChosenCold = false

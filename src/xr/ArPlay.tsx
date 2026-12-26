@@ -5,11 +5,13 @@ import { readHands } from '../hands/readHands'
 import { Lowering } from '../hands/lowering'
 import { SIZE } from '../mountain/mountainMap'
 import { handleAt } from '../room/Handles'
-import { stoneAt, type StoneId } from '../room/Stones'
+import { stoneAt } from '../room/Stones'
+import { StonePress } from '../room/stonePress'
 import { createMountainSurface } from '../snow/mountainSurface'
 import type { World } from '../world'
 import { Carry, settleHeight, type Standing } from './carry'
-import { insideOutline, mountainWidth } from './placement'
+import { insideOutline, landingSpot, mountainWidth } from './placement'
+import { Whereabouts } from './whereabouts'
 import { defaultWalls, STORM_HAND, THROW_HAND, type Surface } from '../room/roomPower'
 import { findSurfaces } from './roomSurfaces'
 
@@ -80,13 +82,18 @@ export function ArPlay({ world, place }: Props) {
     /** Where the storm hand was, to feel it sweep. */
     lowering: new Lowering(),
     swept: null as THREE.Vector3 | null,
-    touched: [null, null] as (StoneId | null)[],
+    presses: [new StonePress(), new StonePress()],
+    whereabouts: new Whereabouts(),
+    /** True once set down; from then on it stays in sight even while finding a new place. */
+    isDown: false,
+    surfaces: { list: [] as Surface[], age: Infinity },
   })
 
   useEffect(() => {
     stats.reset()
     // The story begins when you arrive, whatever the page has shown before.
     world.startAgain()
+    world.log.begin()
     const live = state.current
     return () => {
       live.placement += 1
@@ -105,10 +112,17 @@ export function ArPlay({ world, place }: Props) {
     const group = place.current
     if (!frame || !space || !group) return
     stats.add(delta)
+    world.log.frame(delta, () => `spires ${world.power.spires.length} frosts ${world.power.frosts.length} storm ${world.storm.strength.toFixed(1)} planes ${frame.detectedPlanes?.size ?? 0}`)
     readHands(frame, space, hands)
     const step = Math.min(delta, 0.05)
     world.power.update(step)
     const s = state.current
+    // Walls and tables hardly move; asking once a second is plenty.
+    s.surfaces.age += step
+    const surfaces = () => {
+      if (s.surfaces.age > 1) s.surfaces = { list: findSurfaces(frame, space, s.walls), age: 0 }
+      return s.surfaces.list
+    }
 
     // The left hand raised above the eyes calls the storm; sweeping it turns the wind.
     const caller = hands[STORM_HAND]
@@ -123,7 +137,7 @@ export function ArPlay({ world, place }: Props) {
     // Let drop below the table, the same hand calls ice up from the floor.
     const low = Math.min(group.position.y - 0.02, v.eye.y - 0.4)
     if (s.lowering.update(step, s.looking === null && caller.tracked ? caller.point.y : null, low) && s.looking === null) {
-      world.power.callIce(v.eye, step, findSurfaces(frame, space, s.walls), group.position)
+      world.power.callIce(v.eye, step, surfaces(), group.position)
     }
 
     const unpin = () => {
@@ -143,7 +157,14 @@ export function ArPlay({ world, place }: Props) {
     }
 
     const mountain = (s.mountain ??= createMountainSurface(world, group))
-    group.visible = s.looking === null
+    const lookAgain = (why: string) => {
+      world.log.note(why)
+      unpin()
+      s.looking = 0
+      for (const stroke of world.strokes) stroke.end()
+      for (const cursor of world.cursors) cursor.w = 0
+    }
+    group.visible = s.isDown
     if (s.looking !== null) {
       s.looking += Math.min(delta, 0.05)
       v.eye.setFromMatrixPosition(camera.matrixWorld)
@@ -154,13 +175,17 @@ export function ArPlay({ world, place }: Props) {
       const table = findTables(frame, space, v.eye.y).filter((found) => away(found) < 1.6).sort((a, b) => away(a) - away(b))[0]
       if (!table && s.looking < TABLE_WAIT) return
       s.looking = null
-      group.visible = true
+      s.isDown = group.visible = true
+      s.surfaces.age = Infinity
+      s.whereabouts.forget()
       s.walls = defaultWalls(v.eye, v.look)
-      if (table) group.position.copy(table.centre).setY(table.y)
+      const at = table ? landingSpot(table, spot, table.width * 0.42) : spot
+      if (table) group.position.set(at.x, table.y, at.z)
       else group.position.copy(spot).setY(Math.min(USUAL_TABLE, v.eye.y - 0.35))
       // The sea faces you.
       group.rotation.set(0, Math.atan2(v.eye.x - group.position.x, v.eye.z - group.position.z), 0)
       group.scale.setScalar((table?.width ?? 0.85) / SIZE)
+      world.log.note(`placed ${table ? 'on a table' : 'by guess'} at ${group.position.toArray().map((n) => n.toFixed(2))}, eye ${v.eye.toArray().map((n) => n.toFixed(2))}`)
       pin()
       return
     }
@@ -172,6 +197,11 @@ export function ArPlay({ world, place }: Props) {
         group.position.set(position.x, position.y, position.z)
         group.quaternion.set(orientation.x, orientation.y, orientation.z, orientation.w)
       }
+    }
+    if (s.carriers.some(Boolean)) s.whereabouts.forget()
+    else if (s.whereabouts.isLost(step, group.position, group.position.distanceTo(v.eye))) {
+      lookAgain(`lost: it was at ${group.position.toArray().map((n) => n.toFixed(2))}, eye ${v.eye.toArray().map((n) => n.toFixed(2))}`)
+      return
     }
     group.updateMatrixWorld()
     v.inverse.copy(group.matrixWorld).invert()
@@ -194,7 +224,11 @@ export function ArPlay({ world, place }: Props) {
         group.rotation.setFromQuaternion(group.quaternion, 'YXZ')
         const from: Standing = { x: group.position.x, y: group.position.y, z: group.position.z, yaw: group.rotation.y }
         s.carry.begin(from, holding)
-      } else pin()
+      } else {
+        world.log.note(`carried to ${group.position.toArray().map((n) => n.toFixed(2))}`)
+        s.whereabouts.forget()
+        pin()
+      }
     }
     if (holding.length > 0) {
       const { x, y, z, yaw } = s.carry.move(holding)
@@ -204,6 +238,10 @@ export function ArPlay({ world, place }: Props) {
       group.rotation.set(0, yaw, 0, 'YXZ')
     }
 
+    const [left, right] = s.presses
+    const most = left.progress >= right.progress ? left : right
+    world.pressing = { stone: most.stone, progress: most.progress }
+
     hands.forEach((hand, i) => {
       const stroke = world.strokes[i]
       const cursor = world.cursors[i]
@@ -212,22 +250,18 @@ export function ArPlay({ world, place }: Props) {
         if (i === THROW_HAND) world.power.end()
         else world.power.stopBlowing()
         cursor.w = 0
-        s.touched[i] = null
+        s.presses[i].update(step, null)
         return
       }
       v.local.copy(hand.tip).applyMatrix4(v.inverse)
       const stone = holding.length > 0 ? null : stoneAt(v.local.x, v.local.y, v.local.z)
-      if (stone !== null && stone !== s.touched[i] && stroke.shape === null) {
-        if (stone === 'colder') world.colder()
-        if (stone === 'again') world.startAgain()
-        if (stone === 'here') {
-          unpin()
-          s.looking = 0
-          for (const other of world.strokes) other.end()
-          for (const other of world.cursors) other.w = 0
-        }
-      }
-      s.touched[i] = stone
+      // A hand at work, or falling past, is not pressing a stone.
+      const isBusy = stroke.shape !== null || world.power.isHolding(i) || hand.pinching
+      const pressed = s.presses[i].update(step, isBusy ? null : stone)
+      if (pressed !== null) world.cues.push('stone')
+      if (pressed === 'colder') world.colder()
+      if (pressed === 'again') world.startAgain()
+      if (pressed === 'here') lookAgain('Hingað pressed')
       if (s.looking !== null) return
 
       const { x, y, z } = v.local.copy(hand.point).applyMatrix4(v.inverse)
@@ -242,10 +276,10 @@ export function ArPlay({ world, place }: Props) {
       // Away from the mountain the hands have powers of their own.
       const starts = hand.pinched && grip !== 'near' && stone === null
       if (i === THROW_HAND) {
-        if (starts) world.power.begin(hand.point, [mountain, ...findSurfaces(frame, space, s.walls)])
+        if (starts) world.power.begin(hand.point, [mountain, ...surfaces()])
         else if (hand.pinching) world.power.move(hand.point, delta)
         else world.power.end()
-      } else if (starts) world.power.startBlowing([mountain, ...findSurfaces(frame, space, s.walls)])
+      } else if (starts) world.power.startBlowing([mountain, ...surfaces()])
       else if (hand.pinching) world.power.blow(hand.point, hand.direction, delta)
       else world.power.stopBlowing()
       const strength = world.power.isHolding(i) ? 0 : stroke.shape !== null ? 2 : grip === 'near' ? 1 : grip === 'far' ? 0.4 : 0

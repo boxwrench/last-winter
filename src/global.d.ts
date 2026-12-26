@@ -1,7 +1,10 @@
+import type { Sounds } from './sound/Sounds'
 import type { World } from './world'
 
 declare global {
   interface Window {
+    /** For the browser test. */
+    __winterSounds?: Sounds
     /** For the browser test. */
     __winter?: {
       world: World

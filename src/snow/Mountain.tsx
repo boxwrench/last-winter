@@ -66,7 +66,9 @@ export function Mountain({ world }: { readonly world: World }) {
     }
     world.shapes.step(dt)
     world.touches.step(dt)
-    if (world.shapes.active.length + world.touches.now.length > 0) settling.current = SETTLE_SECONDS
+    if (world.shapes.active.length > 0) settling.current = SETTLE_SECONDS
+    // Wind and frost leave little to slide.
+    if (world.touches.now.length > 0) settling.current = Math.max(settling.current, 2)
     const moving = settling.current > 0
     if (moving) {
       settling.current -= dt

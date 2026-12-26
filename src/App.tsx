@@ -18,12 +18,15 @@ import { Stones } from './room/Stones'
 import { Mountain } from './snow/Mountain'
 import { World } from './world'
 import { ArPlay } from './xr/ArPlay'
+import { Sounds } from './sound/Sounds'
+import { Soundscape } from './sound/Soundscape'
 import { Caption } from './story/Caption'
 import { NAMES } from './story/names'
 import type { RunReport } from './xr/frameStats'
 import { xrStore } from './xr/store'
 
-function Scene({ world, onReport }: {
+function Scene({ world, sounds, onReport }: {
+  readonly sounds: Sounds
   readonly world: World
   readonly onReport: (report: RunReport | null) => void
 }) {
@@ -36,13 +39,14 @@ function Scene({ world, onReport }: {
   return (
     <>
       {!inHeadset && <PretendRoom />}
+      <Soundscape world={world} sounds={sounds} place={place} />
       <ColdRoom world={world} inHeadset={inHeadset} />
       <group ref={place}>
         <Mountain world={world} />
         <AukOnMountain world={world} />
         <Caption world={world} />
         <FrostOnTable />
-        {inHeadset && <><Stones /><Handles world={world} /></>}
+        {inHeadset && <><Stones world={world} /><Handles world={world} /></>}
       </group>
       {inHeadset ? <><FrostHands world={world} /><IceStaff world={world} /><FlowRibbons world={world} /><RoomIce world={world} /><Clouds world={world} /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
     </>
@@ -51,6 +55,8 @@ function Scene({ world, onReport }: {
 
 export function App() {
   const world = useMemo(() => new World(), [])
+  const sounds = useMemo(() => new Sounds(), [])
+  const [isMuted, setIsMuted] = useState(false)
   const [report, setReport] = useState<RunReport | null>(null)
   const [cold, setCold] = useState(world.coldTarget * 100)
   const starting = useRef(false)
@@ -63,6 +69,7 @@ export function App() {
     // press would be refused, and its message would hide what really happened.
     if (starting.current) return
     starting.current = true
+    sounds.wake()
     setIsStarting(true)
     setProblem('')
     try {
@@ -86,7 +93,7 @@ export function App() {
         gl={{ alpha: true, antialias: true }}
       >
         <XR store={xrStore}>
-          <Scene world={world} onReport={setReport} />
+          <Scene world={world} sounds={sounds} onReport={setReport} />
         </XR>
       </Canvas>
       <div className="panel">
@@ -101,6 +108,7 @@ export function App() {
           />
         </label>
         <button id="again" onClick={() => world.startAgain()}>Start again</button>
+        <button id="sound" aria-pressed={!isMuted} onClick={() => { sounds.mute(!isMuted); setIsMuted(!isMuted) }}>{isMuted ? 'Sound off' : 'Sound on'}</button>
         {canUseAr
           ? <p>{NAMES.mountain} appears on the table in front of you. Something glimmers in the ice: rub it. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Your right hand throws {NAMES.throw}: pinch and fling. Your left calls {NAMES.storm}, the blizzard, when you reach up, and {NAMES.ice}, the ice, when you let it drop. Pinch it for {NAMES.wind}, the wind. With controllers, squeeze the trigger to pinch.</p>
           : <p>Something glimmers in the ice: rub it with the mouse. Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}

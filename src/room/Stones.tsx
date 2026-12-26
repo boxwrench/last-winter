@@ -1,5 +1,7 @@
-import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import type { World } from '../world'
 import { NAMES } from '../story/names'
 
 export const STONES = [
@@ -48,10 +50,20 @@ function carve(name: string, label: string): THREE.CanvasTexture {
   return texture
 }
 
-/** Carved stones along the front of the table. Touch one with a fingertip. */
-export function Stones() {
+/** Carved stones along the front of the table. Rest a fingertip on one: it sinks and brightens, then answers. */
+export function Stones({ world }: { readonly world: World }) {
+  const group = useRef<THREE.Group>(null)
   const faces = useMemo(() => STONES.map(({ name, label }) => carve(name, label)), [])
-  return STONES.map(({ id, x }, i) => (
+  useFrame(() => {
+    const { stone, progress } = world.pressing
+    group.current?.children.forEach((tile, i) => {
+      const pressed = STONES[i].id === stone ? progress : 0
+      tile.position.y = -0.9 * pressed
+      const face = (tile.children[1] as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>).material
+      face.color.setRGB(1 + 0.1 * pressed, 1 + 0.35 * pressed, 1 + 0.5 * pressed)
+    })
+  })
+  return <group ref={group}>{STONES.map(({ id, x }, i) => (
     <group key={id} position={[x, 0, FRONT]}>
       <mesh position-y={0.9}>
         <boxGeometry args={[WIDTH, 1.8, DEPTH]} />
@@ -62,5 +74,5 @@ export function Stones() {
         <meshBasicMaterial map={faces[i]} />
       </mesh>
     </group>
-  ))
+  ))}</group>
 }

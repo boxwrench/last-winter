@@ -1,0 +1,100 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { STORM_HAND } from '../room/roomPower'
+import type { World } from '../world'
+import { levels } from './mix'
+import type { Sounds } from './Sounds'
+
+const AWAKE_TUNE = 38
+
+/** Listens to the world and gives it a voice. */
+export function Soundscape({ world, sounds, place }: {
+  readonly world: World
+  readonly sounds: Sounds
+  readonly place: React.RefObject<THREE.Group | null>
+}) {
+  const camera = useThree((state) => state.camera)
+  const gl = useThree((state) => state.gl)
+  const s = useRef({ mood: world.mind.mood, frozen: true, raising: [false, false], thaw: 0, rub: 0, tune: 0, chirp: 5, hidden: false })
+  const v = useMemo(() => ({ eye: new THREE.Vector3(), ahead: new THREE.Vector3(), up: new THREE.Vector3(), at: new THREE.Vector3() }), [])
+
+  useEffect(() => {
+    window.__winterSounds = sounds
+    const wake = () => sounds.wake()
+    const seen = () => (document.hidden ? sounds.sleep() : sounds.wake())
+    window.addEventListener('pointerdown', wake)
+    document.addEventListener('visibilitychange', seen)
+    return () => {
+      window.removeEventListener('pointerdown', wake)
+      document.removeEventListener('visibilitychange', seen)
+      sounds.sleep()
+    }
+  }, [sounds])
+
+  useFrame((_, frameDelta) => {
+    const delta = Math.min(frameDelta, 0.05)
+    const now = s.current
+    const { story, mind, power, storm } = world
+    // Taking the headset off quietens it.
+    const hidden = gl.xr.getSession()?.visibilityState === 'hidden'
+    if (hidden !== now.hidden) {
+      now.hidden = hidden
+      if (hidden) sounds.sleep()
+      else sounds.wake()
+    }
+
+    v.eye.setFromMatrixPosition(camera.matrixWorld)
+    camera.getWorldDirection(v.ahead)
+    v.up.setFromMatrixColumn(camera.matrixWorld, 1).normalize()
+    sounds.listen(v.eye, v.ahead, v.up)
+
+    const onMountain = (x: number, z: number) => {
+      v.at.set(x, world.field.getHeight(x, z) + 4, z)
+      return place.current ? place.current.localToWorld(v.at) : v.at
+    }
+    for (const { name, at } of power.cues) sounds.play(name, at)
+    power.cues.length = 0
+    for (const name of world.cues) sounds.play(name)
+    world.cues.length = 0
+
+    world.strokes.forEach((stroke, i) => {
+      const raising = stroke.shape !== null
+      if (raising && !now.raising[i]) sounds.play('snow', onMountain(stroke.shape!.x, stroke.shape!.z))
+      now.raising[i] = raising
+    })
+
+    // The rubbing is heard while the ice is wearing away.
+    const worn = (story.thaw - now.thaw) / Math.max(delta, 0.001)
+    now.thaw = story.thaw
+    now.rub += ((worn > 0.02 ? 1 : 0) - now.rub) * (1 - Math.exp(-delta * 12))
+
+    now.tune = Math.max(0, now.tune - delta)
+    if (now.frozen && !story.isFrozen) {
+      sounds.play('shatter', onMountain(mind.x, mind.z))
+      sounds.play('music-awake')
+      now.tune = AWAKE_TUNE
+      now.chirp = 2
+    }
+    now.frozen = story.isFrozen
+
+    if (!story.isFrozen) {
+      now.chirp -= delta
+      const changed = mind.mood !== now.mood
+      if (changed && mind.mood === 'scared') sounds.play('chirp-scared', onMountain(mind.x, mind.z))
+      else if (changed && mind.mood === 'joyful') sounds.play('chirp-happy', onMountain(mind.x, mind.z))
+      else if ((changed && mind.mood === 'stuck') || now.chirp <= 0) {
+        const joyful = mind.mood === 'joyful' || story.stage === 'waking'
+        if (mind.mood !== 'cold') sounds.play(joyful ? 'chirp-happy' : 'chirp-curious', onMountain(mind.x, mind.z))
+        now.chirp = joyful ? 3 + Math.random() * 2 : 9 + Math.random() * 9
+      }
+    }
+    now.mood = mind.mood
+
+    sounds.setLevels(levels({
+      cold: world.cold, storm: storm.strength, blowing: power.charge[STORM_HAND], rubbing: now.rub, frozen: story.isFrozen || now.rub > 0.05,
+      awake: Math.min(1, now.tune / 3),
+    }))
+  })
+  return null
+}

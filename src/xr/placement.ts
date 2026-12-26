@@ -21,3 +21,27 @@ export function mountainWidth(outline: readonly OutlinePoint[]): number {
   const shorter = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
   return Math.max(0.6, Math.min(1, shorter))
 }
+
+interface Place { readonly x: number; readonly z: number }
+
+/** The nearest place to `spot` where something this wide fits on a table; its middle if nowhere does. */
+export function landingSpot(
+  table: { holds(x: number, z: number): boolean; readonly centre: Place }, spot: Place, radius: number,
+): Place {
+  const { centre } = table
+  let best: Place = { x: centre.x, z: centre.z }
+  let nearest = Infinity
+  for (let dx = -1.5; dx <= 1.5; dx += 0.1) {
+    for (let dz = -1.5; dz <= 1.5; dz += 0.1) {
+      const away = Math.hypot(dx, dz)
+      if (away >= nearest) continue
+      const x = spot.x + dx
+      const z = spot.z + dz
+      const fits = [0, 1, 2, 3, 4, 5, 6, 7].every((i) => table.holds(x + Math.cos(i * 0.785) * radius, z + Math.sin(i * 0.785) * radius))
+      if (!fits) continue
+      best = { x, z }
+      nearest = away
+    }
+  }
+  return best
+}

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Cue } from '../sound/mix'
 import { insideOutline, type OutlinePoint } from '../xr/placement'
 
 const UP = new THREE.Vector3(0, 1, 0)
@@ -94,7 +95,7 @@ interface Hold {
 export const STORM_HAND = 0
 export const THROW_HAND = 1
 export const MAX_SPIRES = 54
-export const MAX_FROSTS = 24
+export const MAX_FROSTS = 16
 /** Seconds the ice stays, then the seconds it takes to go. */
 export const SPIRE_STAYS = 45
 export const FROST_STAYS = 60
@@ -120,6 +121,8 @@ export class RoomPower {
   public readonly bolts: Bolt[] = []
   /** Bursts of snow waiting to be drawn. */
   public readonly bursts: { readonly at: THREE.Vector3; readonly normal: THREE.Vector3; readonly size?: number }[] = []
+  /** Sounds waiting to be played. */
+  public readonly cues: { readonly name: Cue; readonly at: THREE.Vector3 }[] = []
   /** How much cold each hand has gathered, 0 to 1. */
   public readonly charge = [0, 0]
   private hold: Hold | null = null
@@ -170,6 +173,7 @@ export class RoomPower {
     if (this.untilIce > 0) return
     this.untilIce = ICE_EVERY
     const turn = this.called % ICE_RING
+    if (turn === 0) this.cues.push({ name: 'ice-rise', at: mountain.clone() })
     this.called += 1
     const side = turn % 2 === 0 ? 1 : -1
     const round = Math.atan2(eye.x - mountain.x, eye.z - mountain.z) + side * (1.2 + (Math.floor(turn / 2) / (ICE_RING / 2 - 1)) * 1.85)
@@ -208,6 +212,7 @@ export class RoomPower {
     this.hold = null
     const speed = hold.fastest.length()
     if (speed < THROW) return
+    this.cues.push({ name: 'throw', at: hold.last.clone() })
     this.bolts.push({
       at: hold.last.clone(),
       velocity: hold.fastest.clone().multiplyScalar(Math.max(3.5, Math.min(9, speed * 2.2)) / speed),
@@ -227,6 +232,7 @@ export class RoomPower {
       const direction = bolt.velocity.clone().divideScalar(speed)
       const hit = nearest(bolt.surfaces, bolt.at, direction, speed * delta)
       bolt.at.addScaledVector(direction, hit?.away ?? speed * delta)
+      if (hit) this.cues.push({ name: 'freeze', at: bolt.at.clone() })
       if (hit?.surface.touched) {
         hit.surface.touched(bolt.at, 'freeze', delta)
         this.bursts.push({ at: bolt.at.clone(), normal: UP })
@@ -247,6 +253,8 @@ export class RoomPower {
   }
 
   public clear(): void {
+    this.called = 0
+    this.cues.length = 0
     this.hold = this.blowingAt = null
     this.charge.fill(0)
     for (const list of [this.spires, this.frosts, this.bolts, this.bursts]) list.length = 0

@@ -18,7 +18,7 @@ const server = await createServer({ server: { port: 5199, strictPort: true } })
 await server.listen()
 const browser = await chromium.launch({
   channel: 'chrome',
-  args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist'],
+  args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist'],
 })
 let failed = false
 const only = process.argv.slice(2)
@@ -179,6 +179,24 @@ run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the
   check(await page.evaluate(() => Math.max(...window.__winter.world.field.raised)) === 0, 'carrying also raised snow')
   await page.screenshot({ path: `${SHOTS}/quest-placed.png` })
 
+  // Brushing past Hingað does nothing; resting on it calls the mountain back, in sight all the while.
+  await reach(25, 1, 68)
+  await page.waitForTimeout(200)
+  await reach(60, 60, 60)
+  await page.waitForTimeout(300)
+  const stayed = await middle()
+  check(Math.hypot(...stayed.map((value, i) => value - after[i])) < 0.02, 'brushing a stone moved the mountain')
+  await page.evaluate(() => {
+    const { world, place } = window.__winter
+    const { tip } = world.hands[1]
+    const [x, y, z] = place(25, 1, 68)
+    const { position } = window.quest.hands.right
+    position.set(position.x + x - tip.x, position.y + y - tip.y, position.z + z - tip.z)
+  })
+  await page.waitForTimeout(3900)
+  const back = await middle()
+  check(Math.hypot(...back.map((value, i) => value - after[i])) > 0.05, 'resting on the stone did not call the mountain back')
+
   await reach(0, await page.evaluate(() => window.__winter.world.field.getHeight(0, 14)) + 3, 14)
   const aimed = await page.evaluate(() => window.__winter.world.cursors[1].w === 1)
   check(aimed, `the hand never found the snow: ${await page.evaluate(() => JSON.stringify({
@@ -201,6 +219,7 @@ run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the
   await page.evaluate(() => window.quest.activeSession?.end())
   await page.waitForTimeout(1200)
   await page.screenshot({ path: `${SHOTS}/quest-left.png` })
+  check(await page.evaluate(() => window.__winterSounds.ready.size) === 15, 'some sounds did not load')
   check(await page.isVisible('#report'), 'no frame report after the headset run')
   await page.click('#enter')
   await page.waitForTimeout(1200)
