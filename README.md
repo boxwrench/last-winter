@@ -1,6 +1,12 @@
 # The Last Winter
 
-A mixed-reality rescue game for Quest 3. So far: **step one**, a small mountain on your real table whose snow you raise by hand, in a room that turns cold.
+A mixed-reality rescue game for Quest 3, in the browser. A small snowy mountain sits on your real table, your room turns cold, and something is caught in the ice.
+
+**Play: https://boxwrench.github.io/last-winter/** Open it in the Quest browser and choose **Put it on my table**. It also runs on a computer or phone screen.
+
+![The storm reaching down to a raised hand](docs/style/sky.jpg)
+
+An early version: the first bird can be freed, and the rest of the story is still to come.
 
 Design: `docs/superpowers/specs/`. Some snow and rendering code began in SnowVR (MIT).
 
@@ -21,9 +27,14 @@ Open http://localhost:5175. Hold on the snow to raise it, drag to draw a ramp, d
 
 After you leave, the page shows how smoothly it ran.
 
+## Publishing
+
+Every push to `main` runs the rules, types and build on GitHub, then puts the result on the page above. The browser checks need a graphics card, so run them here before pushing.
+
 ## Checks
 
     npm run validate       # rules, types and build
     npm run test:browser   # plays it on a screen and in a pretend Quest, side by side
+    BUILT=1 npm run test:browser   # the same, on the finished files in dist
 
 A pretend Quest cannot say how it feels or how fast a real one runs it.

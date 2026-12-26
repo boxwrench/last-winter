@@ -5,17 +5,19 @@
  *
  * The checks share nothing, so they run side by side. Name some to run only those:
  *   npm run test:browser -- screen quest
+ * With BUILT=1 they play the finished files in dist, as they will be published.
  */
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { createServer, preview } from 'vite'
 
 const SHOTS = 'tests/browser/shots'
 const check = (ok, message) => { if (!ok) throw new Error(message) }
 
 await mkdir(SHOTS, { recursive: true })
-const server = await createServer({ server: { port: 5199, strictPort: true } })
-await server.listen()
+const port = { port: 5199, strictPort: true, host: '127.0.0.1' }
+const server = process.env.BUILT ? await preview({ preview: port }) : await createServer({ server: port })
+if (!process.env.BUILT) await server.listen()
 const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist'],
