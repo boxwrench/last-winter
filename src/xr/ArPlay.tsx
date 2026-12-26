@@ -86,6 +86,8 @@ export function ArPlay({ world, place }: Props) {
     whereabouts: new Whereabouts(),
     /** True once set down; from then on it stays in sight even while finding a new place. */
     isDown: false,
+    /** Metres across, once you have chosen it by hand. */
+    size: null as number | null,
     surfaces: { list: [] as Surface[], age: Infinity },
   })
 
@@ -143,12 +145,12 @@ export function ArPlay({ world, place }: Props) {
       const source = [...frame.session.inputSources].find((input) => input.handedness === 'left')
       source?.gamepad?.hapticActuators?.[0]?.pulse(0.8, 220)
     }
-    storm.update(step, reaching || storm.sky.isHeld, v.sweep)
+    storm.update(step, reaching || storm.sky.isHeld || world.story.callsStorm, v.sweep)
 
     // Let drop below the table, the same hand calls ice up from the floor.
     const low = Math.min(group.position.y - 0.02, v.eye.y - 0.4)
     if (s.lowering.update(step, s.looking === null && caller.tracked ? caller.point.y : null, low) && s.looking === null) {
-      world.power.callIce(v.eye, step, surfaces(), group.position)
+      world.power.callIce(v.eye, step, surfaces(), group.position, (group.scale.x * SIZE) / 2)
     }
 
     const unpin = () => {
@@ -190,12 +192,12 @@ export function ArPlay({ world, place }: Props) {
       s.surfaces.age = Infinity
       s.whereabouts.forget()
       s.walls = defaultWalls(v.eye, v.look)
-      const at = table ? landingSpot(table, spot, table.width * 0.42) : spot
+      const at = table ? landingSpot(table, spot, (s.size ?? table.width) * 0.42) : spot
       if (table) group.position.set(at.x, table.y, at.z)
       else group.position.copy(spot).setY(Math.min(USUAL_TABLE, v.eye.y - 0.35))
       // The sea faces you.
       group.rotation.set(0, Math.atan2(v.eye.x - group.position.x, v.eye.z - group.position.z), 0)
-      group.scale.setScalar((table?.width ?? 0.85) / SIZE)
+      group.scale.setScalar((s.size ?? table?.width ?? 0.85) / SIZE)
       world.log.note(`placed ${table ? 'on a table' : 'by guess'} at ${group.position.toArray().map((n) => n.toFixed(2))}, eye ${v.eye.toArray().map((n) => n.toFixed(2))}`)
       pin()
       return
@@ -222,7 +224,7 @@ export function ArPlay({ world, place }: Props) {
     let changed = false
     hands.forEach((hand, i) => {
       const { x, y, z } = v.local.copy(hand.point).applyMatrix4(v.inverse)
-      const ring = hand.tracked ? handleAt(x, y, z) : -1
+      const ring = hand.tracked ? handleAt(x, y, z, group.scale.x) : -1
       const holds = hand.tracked && hand.pinching && (s.carriers[i] || (hand.pinched && ring >= 0))
       if (holds !== s.carriers[i]) changed = true
       s.carriers[i] = holds
@@ -233,7 +235,7 @@ export function ArPlay({ world, place }: Props) {
       if (holding.length > 0) {
         unpin()
         group.rotation.setFromQuaternion(group.quaternion, 'YXZ')
-        const from: Standing = { x: group.position.x, y: group.position.y, z: group.position.z, yaw: group.rotation.y }
+        const from: Standing = { x: group.position.x, y: group.position.y, z: group.position.z, yaw: group.rotation.y, size: group.scale.x * SIZE }
         s.carry.begin(from, holding)
       } else {
         world.log.note(`carried to ${group.position.toArray().map((n) => n.toFixed(2))}`)
@@ -242,11 +244,13 @@ export function ArPlay({ world, place }: Props) {
       }
     }
     if (holding.length > 0) {
-      const { x, y, z, yaw } = s.carry.move(holding)
+      const { x, y, z, yaw, size } = s.carry.move(holding)
       v.eye.setFromMatrixPosition(camera.matrixWorld)
       const under = findTables(frame, space, v.eye.y).filter((table) => table.holds(x, z)).map((table) => table.y)
       group.position.set(x, settleHeight(y, under), z)
       group.rotation.set(0, yaw, 0, 'YXZ')
+      group.scale.setScalar(size / SIZE)
+      if (holding.length === 2) s.size = size
     }
 
     const [left, right] = s.presses

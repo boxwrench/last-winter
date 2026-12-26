@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { MOUNTAIN_MAP, MOUNTAIN_SLOPE, POINTS, SEGMENTS } from '../mountain/mountainMap'
+import { crackFilledChunk, MOUNTAIN_MAP, MOUNTAIN_SLOPE, POINTS, SEGMENTS } from '../mountain/mountainMap'
 
 export const quadVertexShader = `
 varying vec2 vUv;
@@ -12,15 +12,17 @@ void main() {
 /** Reads the mountain between grid points by hand: float textures may not filter. */
 export const mountainSampleChunk = `
 uniform sampler2D uMountain;
-float mountainHeight(vec2 uv) {
+${crackFilledChunk}
+/** Height, the depth of the crack, and units inside the edge. */
+vec3 mountainHeight(vec2 uv) {
   vec2 grid = uv * ${SEGMENTS.toFixed(1)};
   vec2 cell = min(floor(grid), ${(SEGMENTS - 1).toFixed(1)});
   vec2 f = grid - cell;
   vec2 texel = vec2(1.0 / ${POINTS.toFixed(1)});
   vec2 at = (cell + 0.5) * texel;
   return mix(
-    mix(texture2D(uMountain, at).r, texture2D(uMountain, at + vec2(texel.x, 0.0)).r, f.x),
-    mix(texture2D(uMountain, at + vec2(0.0, texel.y)).r, texture2D(uMountain, at + texel).r, f.x),
+    mix(texture2D(uMountain, at).rgb, texture2D(uMountain, at + vec2(texel.x, 0.0)).rgb, f.x),
+    mix(texture2D(uMountain, at + vec2(0.0, texel.y)).rgb, texture2D(uMountain, at + texel).rgb, f.x),
     f.y);
 }
 `

@@ -7,10 +7,13 @@ import type { World } from '../world'
 export const HANDLES = [new THREE.Vector3(-47, 8, 64), new THREE.Vector3(47, 8, 64)] as const
 /** How near a pinch must be to take hold: about 9 cm. */
 const GRASP = 11
+/** On a small mountain, still at least this many metres. */
+const GRASP_METRES = 0.075
 
 /** Which ring a hand could take hold of, if any. */
-export function handleAt(x: number, y: number, z: number): number {
-  return HANDLES.findIndex((handle) => Math.hypot(x - handle.x, y - handle.y, z - handle.z) < GRASP)
+export function handleAt(x: number, y: number, z: number, scale: number): number {
+  const grasp = Math.max(GRASP, GRASP_METRES / scale)
+  return HANDLES.findIndex((handle) => Math.hypot(x - handle.x, y - handle.y, z - handle.z) < grasp)
 }
 
 const REST = new THREE.Color('#7f9aa6')

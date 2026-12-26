@@ -50,7 +50,7 @@ export function Caption({ world }: { readonly world: World }) {
   }
 
   useFrame((_, delta) => {
-    const { line } = world.story
+    const line = world.story.line?.words ?? ''
     const { material } = mesh
     // Fades away before the next words come.
     const wanted = line !== '' && line === s.shown ? 1 : 0

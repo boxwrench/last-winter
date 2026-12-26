@@ -89,6 +89,8 @@ export function Mountain({ world }: { readonly world: World }) {
     uniforms.uShadow.value = shadow.texture
     uniforms.uTime.value += dt
     uniforms.uCold.value = world.cold
+    uniforms.uSpring.value = world.story.spring
+    uniforms.uSwimmer.value.set(world.mind.x, world.mind.z, world.mind.swimming ? 1 : 0)
     uniforms.uCursor.value = world.cursors
     world.cursors.forEach(({ x, y }, i) => { uniforms.uCursorHeight.value[i] = world.field.getHeight(x, y) })
   })

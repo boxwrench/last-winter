@@ -97,8 +97,8 @@ export const THROW_HAND = 1
 export const MAX_SPIRES = 54
 export const MAX_FROSTS = 16
 /** Seconds the ice stays, then the seconds it takes to go. */
-export const SPIRE_STAYS = 45
-export const FROST_STAYS = 60
+export const SPIRE_STAYS = 16
+export const FROST_STAYS = 22
 export const MELTS_IN = 4
 /** Metres a second a hand must move to throw. */
 const THROW = 1.1
@@ -168,7 +168,7 @@ export class RoomPower {
   }
 
   /** Breaks ice out of the floor round the mountain, from both sides to the back, always in sight and never at your feet. */
-  public callIce(eye: THREE.Vector3, delta: number, surfaces: readonly Surface[], mountain: THREE.Vector3): void {
+  public callIce(eye: THREE.Vector3, delta: number, surfaces: readonly Surface[], mountain: THREE.Vector3, radius = 0.425): void {
     this.untilIce -= delta
     if (this.untilIce > 0) return
     this.untilIce = ICE_EVERY
@@ -177,7 +177,7 @@ export class RoomPower {
     this.called += 1
     const side = turn % 2 === 0 ? 1 : -1
     const round = Math.atan2(eye.x - mountain.x, eye.z - mountain.z) + side * (1.2 + (Math.floor(turn / 2) / (ICE_RING / 2 - 1)) * 1.85)
-    const out = 0.76 + 0.24 * Math.random()
+    const out = radius * 1.15 + 0.27 + 0.24 * Math.random()
     const at = new THREE.Vector3(mountain.x + Math.sin(round) * out, mountain.y - 0.05, mountain.z + Math.cos(round) * out)
     const below = nearest(surfaces.filter(({ normal }) => Math.abs(normal.y) > 0.8), at, new THREE.Vector3(0, -1, 0), 3)
     // Where no floor is known to be, it is taken to be at the room's own level.

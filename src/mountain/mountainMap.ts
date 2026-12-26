@@ -42,7 +42,14 @@ export function seaAt(x: number, z: number): number {
 
 const SEA_LEVEL = 0.5
 
-function shape(x: number, z: number): number {
+/** 1 along the bottom of the crack that runs down the mountain's front into the bay. */
+export function crackAt(x: number, z: number): number {
+  const middle = -14 - (z - 20) * 0.12 + noise(z * 0.13, 5.5) * 1.6
+  const wide = 3.4 + noise(z * 0.3, 2.2) * 0.5
+  return (1 - smooth(wide * 0.45, wide, Math.abs(x - middle))) * smooth(4, 9, z)
+}
+
+function shape(x: number, z: number, isCracked = true): number {
   const inside = insideEdge(x, z)
   if (inside <= 0) return 0
   const t = Math.min(1, inside / (inside + Math.hypot(x, z)))
@@ -60,11 +67,24 @@ function shape(x: number, z: number): number {
   const shelf = (Math.floor(level) + smooth(0.55, 1, level - Math.floor(level))) * step
   height += (shelf - height) * 0.62 * smooth(0.05, 0.25, t) * smooth(0.95, 0.7, t)
   height = Math.max(0, height) + 1.3
+  if (isCracked) height -= Math.min(11, Math.max(0, height - 0.6)) * crackAt(x, z)
   height += (SEA_LEVEL - height) * seaAt(x, z)
   return height * smooth(0, 2.2, inside)
 }
 
-/** RGBA per point: height, unused, units inside the edge, sea. Rows run from the front (+z) to the back. */
+/** Raised snow this deep has filled the crack level; only then does it pile up. The GLSL below is the same formula. */
+const FILLS_FROM = 1
+const FILLS_BY = 6
+export const crackFilled = (raised: number): number => smooth(FILLS_FROM, FILLS_BY, raised)
+/** Raised snow thins toward the mountain's foot, so none is ever cut off at the edge. */
+const THINS_OVER = 8
+export const edgeHolds = (inside: number): number => smooth(0, THINS_OVER, inside)
+export const crackFilledChunk = `
+float edgeHolds(float inside) { return smoothstep(0.0, ${THINS_OVER.toFixed(1)}, inside); }
+float crackFilled(float raised) { return smoothstep(${FILLS_FROM.toFixed(1)}, ${FILLS_BY.toFixed(1)}, raised); }
+`
+
+/** RGBA per point: height, depth of the crack, units inside the edge, sea. Rows run from the front (+z) to the back. */
 export const MOUNTAIN_MAP = new Float32Array(POINTS * POINTS * 4)
 /** RG per point: slope of the untouched mountain, falling toward +x and +z. */
 export const MOUNTAIN_SLOPE = new Float32Array(POINTS * POINTS * 2)
@@ -75,6 +95,7 @@ for (let row = 0; row < POINTS; row += 1) {
     const x = column * CELL - SIZE / 2
     const at = (row * POINTS + column) * 4
     MOUNTAIN_MAP[at] = shape(x, z)
+    MOUNTAIN_MAP[at + 1] = Math.max(0, shape(x, z, false) - MOUNTAIN_MAP[at])
     MOUNTAIN_MAP[at + 2] = insideEdge(x, z)
     MOUNTAIN_MAP[at + 3] = seaAt(x, z)
   }
@@ -90,14 +111,20 @@ for (let row = 0; row < POINTS; row += 1) {
 }
 
 /** Height of the untouched mountain, between grid points. */
-export function mountainHeight(x: number, z: number): number {
+export const mountainHeight = (x: number, z: number): number => readMap(x, z, 0)
+/** How far below the mountain's own surface the crack goes here. */
+export const crackDepth = (x: number, z: number): number => readMap(x, z, 1)
+/** Units inside the foot, as the graphics chip reads it. */
+export const edgeInside = (x: number, z: number): number => readMap(x, z, 2)
+
+function readMap(x: number, z: number, channel: number): number {
   const gx = Math.max(0, Math.min(SEGMENTS, (x + SIZE / 2) / CELL))
   const gr = Math.max(0, Math.min(SEGMENTS, (SIZE / 2 - z) / CELL))
   const column = Math.min(SEGMENTS - 1, Math.floor(gx))
   const row = Math.min(SEGMENTS - 1, Math.floor(gr))
   const fx = gx - column
   const fr = gr - row
-  const at = (r: number, c: number) => MOUNTAIN_MAP[(r * POINTS + c) * 4]
+  const at = (r: number, c: number) => MOUNTAIN_MAP[(r * POINTS + c) * 4 + channel]
   const near = at(row, column) * (1 - fx) + at(row, column + 1) * fx
   const far = at(row + 1, column) * (1 - fx) + at(row + 1, column + 1) * fx
   return near * (1 - fr) + far * fr

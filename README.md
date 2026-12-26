@@ -6,7 +6,7 @@ A mixed-reality rescue game for Quest 3, in the browser. A small snowy mountain 
 
 ![The storm reaching down to a raised hand](docs/style/sky.jpg)
 
-An early version: the first bird can be freed, and the rest of the story is still to come.
+The first chapter can be played from beginning to end: free the last great auk and see it home to the sea.
 
 Design: `docs/superpowers/specs/`. Some snow and rendering code began in SnowVR (MIT).
 

@@ -1,4 +1,4 @@
-import { CELL, mountainHeight, POINTS, SEGMENTS, SIZE } from '../mountain/mountainMap'
+import { CELL, crackDepth, crackFilled, edgeHolds, edgeInside, mountainHeight, POINTS, SEGMENTS, SIZE } from '../mountain/mountainMap'
 import { slideStep } from './slide'
 import { type Touch, touchFelt } from './touches'
 import { shapeHeight, type SnowShape } from './snowShape'
@@ -106,6 +106,9 @@ export class SnowField {
   }
 
   public getHeight(x: number, z: number): number {
-    return mountainHeight(x, z) + this.getOffset(x, z)
+    const offset = this.getOffset(x, z)
+    if (offset === 0) return mountainHeight(x, z)
+    const raised = offset * edgeHolds(edgeInside(x, z))
+    return mountainHeight(x, z) + raised + crackDepth(x, z) * crackFilled(raised)
   }
 }

@@ -16,7 +16,7 @@ export function Soundscape({ world, sounds, place }: {
 }) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
-  const s = useRef({ mood: world.mind.mood, frozen: true, raising: [false, false], thaw: 0, rub: 0, tune: 0, chirp: 5, hidden: false })
+  const s = useRef({ mood: world.mind.mood, frozen: true, raising: [false, false], thaw: 0, rub: 0, tune: 0, chirp: 5, stage: world.story.stage, line: '', calls: 0, hidden: false })
   const v = useMemo(() => ({ eye: new THREE.Vector3(), ahead: new THREE.Vector3(), up: new THREE.Vector3(), at: new THREE.Vector3() }), [])
 
   useEffect(() => {
@@ -28,6 +28,7 @@ export function Soundscape({ world, sounds, place }: {
     return () => {
       window.removeEventListener('pointerdown', wake)
       document.removeEventListener('visibilitychange', seen)
+      sounds.hush()
       sounds.sleep()
     }
   }, [sounds])
@@ -77,6 +78,27 @@ export function Soundscape({ world, sounds, place }: {
       now.chirp = 2
     }
     now.frozen = story.isFrozen
+
+    const line = story.line?.id ?? ''
+    if (line !== now.line) {
+      if (line === '') now.line = line
+      else if (sounds.say(line)) now.line = line
+    }
+    story.speaking = sounds.isSpeaking
+    if (story.stage !== now.stage) {
+      if (story.stage === 'home') {
+        sounds.play('music-awake')
+        now.tune = AWAKE_TUNE
+      }
+      now.calls = story.stage === 'after' ? 3 : 0
+      now.stage = story.stage
+    }
+    // Somewhere out past the bay, another small voice.
+    if (now.calls > 0 && story.since > (4 - now.calls) * 2.6) {
+      now.calls -= 1
+      v.at.set(-60, 10, 230)
+      sounds.play('chirp-curious', place.current?.localToWorld(v.at) ?? v.at)
+    }
 
     if (!story.isFrozen) {
       now.chirp -= delta

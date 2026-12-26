@@ -8,7 +8,9 @@ uniform sampler2D uSnow;
 varying vec2 vUv;
 ${mountainSampleChunk}
 void main() {
-  gl_FragColor = vec4(mountainHeight(vUv) + dot(texture2D(uSnow, vUv).rg, vec2(1.0)), 0.0, 0.0, 1.0);
+  vec3 ground = mountainHeight(vUv);
+  float raised = dot(texture2D(uSnow, vUv).rg, vec2(1.0)) * edgeHolds(ground.z);
+  gl_FragColor = vec4(ground.x + raised + ground.y * crackFilled(raised), 0.0, 0.0, 1.0);
 }
 `
 

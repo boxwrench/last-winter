@@ -15,8 +15,6 @@ const BONES = CHAINS.flatMap((chain) => chain.slice(1).map((to, i) => [chain[i],
 const MOST = (BONES.length + 1) * 2
 const UP = new THREE.Vector3(0, 1, 0)
 
-// The place is worked out exactly as in three's own basic material, so the frost
-// lands on the same depth as the cut-out beneath it.
 const vertexShader = `
 attribute vec2 aBone; // how far along the hand, how much cold is gathered
 varying vec2 vBone; varying vec2 vWrap; varying vec3 vRoom; varying vec3 vOut;
@@ -61,8 +59,12 @@ void main() {
     alpha = max(alpha, max(dark, braid * 0.95));
   }
   #endif
-  if (alpha < 0.01) discard;
-  gl_FragColor = vec4(colour, min(alpha, 0.95));
+  // Dark hide underneath, lit from above, with a fine grain.
+  vec3 N = normalize(vOut) * (gl_FrontFacing ? 1.0 : -1.0);
+  float light = 0.5 + 0.5 * N.y;
+  float grain = noise(vec3(vWrap * vec2(40.0, 22.0), vBone.x * 60.0));
+  vec3 hide = mix(vec3(0.020, 0.055, 0.080), vec3(0.150, 0.250, 0.310), light * light) * (0.85 + 0.3 * grain);
+  gl_FragColor = vec4(mix(hide, colour * (0.62 + 0.38 * light), min(alpha, 0.95)), 1.0);
 }
 `
 
@@ -94,34 +96,27 @@ export function createRing(): THREE.Group {
 }
 
 /**
- * Your own hands, touched by the cold. First each bare hand is cut out of the
- * scene, so the headset shows it real and never blue. Then rime, a braid round
- * each finger and an arm ring are laid over it, thin enough for skin to show.
+ * Solid gloves of dark hide over your own hands, with rime at the fingertips, a
+ * braid round each finger and a twisted arm ring. The blue of the room never tints them.
  */
 export function FrostHands({ world }: { readonly world: World }) {
   const gl = useThree((state) => state.gl)
-  const { bones, joints, frostBones, frostJoints, life, rings } = useMemo(() => {
-    const hole = new THREE.MeshBasicMaterial({ colorWrite: false })
+  const { bones, joints, life, rings } = useMemo(() => {
     const life = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 2), 2)
-    const pair = (geometry: THREE.BufferGeometry, band: number) => {
+    const glove = (geometry: THREE.BufferGeometry, band: number) => {
       geometry.setAttribute('aBone', life)
-      const cut = new THREE.InstancedMesh(geometry, hole, MOST)
-      cut.renderOrder = -20
-      const frost = new THREE.InstancedMesh(geometry, new THREE.ShaderMaterial({
-        vertexShader, fragmentShader, defines: { BAND: band }, transparent: true, depthWrite: false,
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+      const mesh = new THREE.InstancedMesh(geometry, new THREE.ShaderMaterial({
+        vertexShader, fragmentShader, defines: { BAND: band }, side: THREE.DoubleSide,
       }), MOST)
-      frost.renderOrder = 20
-      frost.instanceMatrix = cut.instanceMatrix
-      for (const mesh of [cut, frost]) {
-        mesh.frustumCulled = false
-        mesh.count = 0
-      }
-      return [cut, frost] as const
+      // Drawn before the blue of the room, which then stays behind them.
+      mesh.renderOrder = -20
+      mesh.frustumCulled = false
+      mesh.count = 0
+      return mesh
     }
-    const [bones, frostBones] = pair(new THREE.CylinderGeometry(1, 1, 1, 16, 1, true), 1)
-    const [joints, frostJoints] = pair(new THREE.SphereGeometry(1, 14, 10), 0)
-    return { bones, joints, frostBones, frostJoints, life, rings: [createRing(), createRing()] }
+    const bones = glove(new THREE.CylinderGeometry(1, 1, 1, 16, 1, true), 1)
+    const joints = glove(new THREE.SphereGeometry(1, 14, 10), 0)
+    return { bones, joints, life, rings: [createRing(), createRing()] }
   }, [])
   const v = useMemo(() => ({
     a: new THREE.Vector3(), b: new THREE.Vector3(), middle: new THREE.Vector3(), along: new THREE.Vector3(),
@@ -154,7 +149,7 @@ export function FrostHands({ world }: { readonly world: World }) {
           v.a.copy(start.transform.position as unknown as THREE.Vector3)
           v.b.copy(end.transform.position as unknown as THREE.Vector3)
           // Bones through the palm are fattened so no gaps show between them.
-          add(Math.max(0.007, end.radius ?? 0.008) * (to.endsWith('metacarpal') || to.endsWith('proximal') ? 1.35 : 1.1), far, cold)
+          add(Math.max(0.007, end.radius ?? 0.008) * (to.endsWith('metacarpal') || to.endsWith('proximal') ? 1.5 : 1.12), far, cold)
         }
         const wrist = frame.getJointPose?.(hand.get('wrist')!, space)
         if (!wrist) continue
@@ -172,8 +167,8 @@ export function FrostHands({ world }: { readonly world: World }) {
         add(0.027, -1, 0)
       }
     }
-    for (const mesh of [bones, joints, frostBones, frostJoints]) mesh.count = count
+    for (const mesh of [bones, joints]) mesh.count = count
     bones.instanceMatrix.needsUpdate = joints.instanceMatrix.needsUpdate = life.needsUpdate = true
   })
-  return <>{[bones, joints, frostBones, frostJoints, ...rings].map((part) => <primitive key={part.uuid} object={part} />)}</>
+  return <>{[bones, joints, ...rings].map((part) => <primitive key={part.uuid} object={part} />)}</>
 }

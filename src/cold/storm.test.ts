@@ -19,9 +19,9 @@ describe('the blizzard', () => {
   it('rages on after the hand comes down, then settles', () => {
     const storm = new Storm()
     run(storm, 3, true)
-    run(storm, 10, false)
+    run(storm, 6, false)
     expect(storm.strength).toBe(1)
-    run(storm, 30, false)
+    run(storm, 7, false)
     expect(storm.strength).toBe(0)
   })
   it('blows the way the hand sweeps, within reason', () => {

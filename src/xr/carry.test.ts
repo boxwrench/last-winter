@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Carry, settleHeight } from './carry'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
-const home = { x: 0, y: 0.74, z: -1, yaw: 0 }
+const home = { x: 0, y: 0.74, z: -1, yaw: 0, size: 0.85 }
 
 describe('carrying the mountain', () => {
   it('follows one hand exactly and does not turn', () => {
@@ -23,6 +23,18 @@ describe('carrying the mountain', () => {
     // It was 1 m beyond the hands; it still is, a quarter turn round.
     expect(Math.hypot(turned.x, turned.z)).toBeCloseTo(1)
     expect(turned.x).toBeCloseTo(-1)
+  })
+
+  it('grows and shrinks as two hands draw apart or together, within reason', () => {
+    const carry = new Carry()
+    carry.begin(home, [at(-0.3, 0.8, 0), at(0.3, 0.8, 0)])
+    expect(carry.move([at(-0.31, 0.8, 0), at(0.31, 0.8, 0)]).size).toBe(0.85)
+    const larger = carry.move([at(-0.45, 0.8, 0), at(0.45, 0.8, 0)])
+    expect(larger.size).toBeCloseTo(0.85 * 1.44)
+    // The rings stay under the hands: it swells away from them, not through them.
+    expect(larger.z).toBeCloseTo(-1.44)
+    expect(carry.move([at(-3, 0.8, 0), at(3, 0.8, 0)]).size).toBe(1.6)
+    expect(carry.move([at(-0.02, 0.8, 0), at(0.02, 0.8, 0)]).size).toBe(0.45)
   })
 
   it('does not jump when a second hand joins', () => {

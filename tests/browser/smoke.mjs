@@ -181,6 +181,34 @@ run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the
   check(await page.evaluate(() => Math.max(...window.__winter.world.field.raised)) === 0, 'carrying also raised snow')
   await page.screenshot({ path: `${SHOTS}/quest-placed.png` })
 
+  // Both rings, drawn apart: it grows.
+  const across = () => page.evaluate(() => { const { place } = window.__winter; const [a, , b] = place(-10, 0, 0); const [c, , d] = place(10, 0, 0); return Math.hypot(c - a, d - b) / 20 * 120 })
+  const width = await across()
+  await page.evaluate(() => {
+    const { world, place } = window.__winter
+    world.hands.forEach(({ point }, i) => {
+      const [x, y, z] = place(i ? 47 : -47, 8, 64)
+      const { position } = i ? window.quest.hands.right : window.quest.hands.left
+      position.set(position.x + x - point.x, position.y + y - point.y, position.z + z - point.z)
+    })
+  })
+  await page.waitForTimeout(200)
+  await page.evaluate(() => { window.quest.hands.left.updatePinchValue(1); window.quest.hands.right.updatePinchValue(1) })
+  await page.waitForTimeout(200)
+  const pull = (by) => page.evaluate((by) => { window.quest.hands.left.position.x -= by; window.quest.hands.right.position.x += by }, by)
+  await pull(0.1)
+  await page.waitForTimeout(250)
+  const grown = await across()
+  check(grown > width * 1.15, `drawing the rings apart took it from ${width} to ${grown} m`)
+  await page.screenshot({ path: `${SHOTS}/quest-grown.png` })
+  await pull(-0.1)
+  await page.waitForTimeout(250)
+  await page.evaluate(() => { window.quest.hands.left.updatePinchValue(0); window.quest.hands.right.updatePinchValue(0) })
+  await page.waitForTimeout(250)
+  check(Math.abs(await across() - width) < 0.03, 'drawing them together did not bring it back')
+  await page.evaluate(() => window.quest.hands.left.position.set(-0.5, 1, 0.3))
+  after.splice(0, 3, ...await middle())
+
   // Brushing past Hingað does nothing; resting on it calls the mountain back, in sight all the while.
   await reach(25, 1, 68)
   await page.waitForTimeout(200)
@@ -337,13 +365,97 @@ run('storm: pretend headset: a raised left hand calls a blizzard, a pinch blows 
   await page.close()
 })
 
+/** On a screen: where a spot on the mountain, in its own units, is drawn. */
+const spotOn = (page, x, z) => page.evaluate(([x, z]) => {
+  const { world, place } = window.__winter
+  const p = place(x, world.field.getHeight(x, z), z)
+  // The screen camera's own place and aim, from ScreenPlay.tsx.
+  const eye = [0, 1.42, 1.35]
+  const aim = Math.atan2(1.42 - 0.9, 1.35)
+  const [dx, dy, dz] = p.map((value, i) => value - eye[i])
+  const ahead = -dz * Math.cos(aim) - dy * Math.sin(aim)
+  const up = dy * Math.cos(aim) - dz * Math.sin(aim)
+  const canvas = document.querySelector('canvas').getBoundingClientRect()
+  const scale = canvas.height / 2 / Math.tan(Math.PI / 8)
+  return [canvas.left + canvas.width / 2 + (dx / ahead) * scale, canvas.top + canvas.height / 2 - (up / ahead) * scale]
+}, [x, z])
+const stageOf = (page) => page.evaluate(() => window.__winter.world.story.stage)
+const waitFor = (page, stage, seconds) => page.waitForFunction((stage) => window.__winter.world.story.stage === stage, stage, { timeout: seconds * 1000 })
+  .catch(async () => { throw new Error(`the story stayed at ${await stageOf(page)} and never reached ${stage}: ${await page.evaluate(() => JSON.stringify({ x: window.__winter.world.mind.x, z: window.__winter.world.mind.z, mood: window.__winter.world.mind.mood }))}`) })
+
+run('way: on a screen: snow fills the crack, wind clears the drift', async () => {
+  const { page, errors } = await open('', { width: 1200, height: 800 })
+  await page.evaluate(() => { const { story } = window.__winter.world; story.thaw = 1; story.stage = 'gap'; story.since = 0 })
+  await page.waitForTimeout(3200)
+  await page.screenshot({ path: `${SHOTS}/way-crack.png` })
+  check(await stageOf(page) === 'gap', 'the bird crossed the open crack')
+  await page.mouse.move(...await spotOn(page, -15, 27))
+  await page.mouse.down()
+  await page.waitForTimeout(1400)
+  await page.mouse.up()
+  await page.mouse.move(60, 60)
+  await waitFor(page, 'drift', 9)
+  await page.waitForTimeout(2200)
+  await page.screenshot({ path: `${SHOTS}/way-drift.png` })
+  check(await stageOf(page) === 'drift', 'the bird waded the drift')
+  await page.click('#tool-wind')
+  await page.mouse.move(...await spotOn(page, 8, 27))
+  await page.mouse.down()
+  for (let i = 0; i < 8; i += 1) {
+    await page.mouse.move(...await spotOn(page, 8 + (i % 2) * 3, 28 - (i % 4) * 2))
+    await page.waitForTimeout(420)
+  }
+  await page.mouse.up()
+  await page.mouse.move(60, 60)
+  await waitFor(page, 'water', 14)
+  check(errors.length === 0, errors.join('\n'))
+  await page.close()
+})
+
+run('thaw: on a screen: frost bridges the sea, a hand shelters the bird, spring comes', async () => {
+  const { page, errors } = await open('', { width: 1200, height: 800 })
+  await page.evaluate(() => {
+    const { world } = window.__winter
+    Object.assign(world.story, { thaw: 1, stage: 'water', since: 0 })
+    Object.assign(world.mind, { x: 25, z: 36 })
+  })
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: `${SHOTS}/way-water.png` })
+  check(await stageOf(page) === 'water', 'the bird swam before its time')
+  await page.click('#tool-frost')
+  for (const [x, z] of [[17, 40], [5, 43]]) {
+    await page.mouse.move(...await spotOn(page, x, z))
+    await page.mouse.down()
+    await page.waitForTimeout(120)
+    await page.mouse.up()
+    await page.waitForTimeout(200)
+  }
+  await page.mouse.move(60, 60)
+  await waitFor(page, 'shelter', 10)
+  await page.waitForTimeout(2600)
+  await page.screenshot({ path: `${SHOTS}/way-storm.png` })
+  await page.mouse.move(...await spotOn(page, 5, 45))
+  await waitFor(page, 'home', 12)
+  await page.mouse.move(60, 60)
+  await page.waitForTimeout(6000)
+  await page.screenshot({ path: `${SHOTS}/way-thaw.png` })
+  await page.evaluate(() => { window.__winter.world.story.spring = 0.97 })
+  await page.waitForTimeout(2600)
+  await page.screenshot({ path: `${SHOTS}/way-spring.png` })
+  const end = await page.evaluate(() => { const { world } = window.__winter; return { cold: world.coldTarget, swims: world.mind.swimming } })
+  check(end.cold === 0 && end.swims, `spring did not come: ${JSON.stringify(end)}`)
+  check(errors.length === 0, errors.join('\n'))
+  await page.close()
+})
+
 run('auk: pretend headset with controllers: the bird comes to a patient hand, flinches from a fast one', async () => {
   const { page, errors } = await enterQuest()
   await page.evaluate(() => {
     const { quest, __winter: { world } } = window
     quest.primaryInputMode = 'controller'
     world.storm.calm()
-    quest.controllers.left.position.set(-0.5, 1, 0.3)
+    // Out of sight, or it would count as raised once the head bends down to the bird.
+    quest.controllers.left.connected = false
   })
   await page.waitForTimeout(300)
   /** Holds the right controller's tip beside the bird. */

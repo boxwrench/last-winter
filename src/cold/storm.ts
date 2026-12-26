@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { Sky } from './sky'
 
 const GATHERS_IN = 2.2
-const RAGES_FOR = 18
-const SETTLES_IN = 8
+const RAGES_FOR = 7
+const SETTLES_IN = 5
 /** A raised hand must mean it: this long before clouds come. */
 const MEANS_IT = 0.3
 const STRONGEST_WIND = 4.2
@@ -47,6 +47,12 @@ export class Storm {
     this.aim.clampLength(0, STRONGEST_WIND)
     this.wind.lerp(this.aim, 1 - Math.exp(-delta * 2.5))
     this.drift.addScaledVector(this.wind, delta)
+  }
+
+  /** Lets the storm die away now. */
+  public release(): void {
+    this.reached = 0
+    this.since = Infinity
   }
 
   /** Pulled down by hand, the storm falls all at once. */

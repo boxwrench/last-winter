@@ -16,7 +16,7 @@ import { RoomIce } from './room/RoomIce'
 import { ScreenPlay } from './room/ScreenPlay'
 import { Stones } from './room/Stones'
 import { Mountain } from './snow/Mountain'
-import { World } from './world'
+import { type Tool, World } from './world'
 import { ArPlay } from './xr/ArPlay'
 import { Sounds } from './sound/Sounds'
 import { Soundscape } from './sound/Soundscape'
@@ -45,7 +45,7 @@ function Scene({ world, sounds, onReport }: {
         <Mountain world={world} />
         <AukOnMountain world={world} />
         <Caption world={world} />
-        <FrostOnTable />
+        <FrostOnTable world={world} />
         {inHeadset && <><Stones world={world} /><Handles world={world} /></>}
       </group>
       {inHeadset ? <><FrostHands world={world} /><IceStaff world={world} /><FlowRibbons world={world} /><RoomIce world={world} /><Clouds world={world} /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
@@ -53,9 +53,12 @@ function Scene({ world, sounds, onReport }: {
   )
 }
 
+const TOOLS: readonly { readonly id: Tool; readonly name: string }[] = [{ id: 'raise', name: 'Raise' }, { id: 'wind', name: 'Wind' }, { id: 'frost', name: 'Frost' }]
+
 export function App() {
   const world = useMemo(() => new World(), [])
   const sounds = useMemo(() => new Sounds(), [])
+  const [tool, setTool] = useState<Tool>('raise')
   const [isMuted, setIsMuted] = useState(false)
   const [report, setReport] = useState<RunReport | null>(null)
   const [cold, setCold] = useState(world.coldTarget * 100)
@@ -98,6 +101,17 @@ export function App() {
       </Canvas>
       <div className="panel">
         {canUseAr && <button id="enter" onClick={enter} disabled={isStarting}>{isStarting ? 'Starting…' : 'Put it on my table'}</button>}
+        <div className="tools" role="group" aria-label="What touching the snow does">
+          {TOOLS.map(({ id, name }) => (
+            <button
+              key={id} id={`tool-${id}`} aria-pressed={tool === id}
+              onClick={() => {
+                world.tool = id
+                setTool(id)
+              }}
+            >{name}</button>
+          ))}
+        </div>
         <label htmlFor="cold">Cold
           <input
             id="cold" type="range" min="0" max="100" value={cold}
@@ -110,8 +124,8 @@ export function App() {
         <button id="again" onClick={() => world.startAgain()}>Start again</button>
         <button id="sound" aria-pressed={!isMuted} onClick={() => { sounds.mute(!isMuted); setIsMuted(!isMuted) }}>{isMuted ? 'Sound off' : 'Sound on'}</button>
         {canUseAr
-          ? <p>{NAMES.mountain} appears on the table in front of you. Something glimmers in the ice: rub it. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Your right hand throws {NAMES.throw}: pinch and fling. Your left calls {NAMES.storm}, the blizzard, when you reach up: pinch the clouds and pull them down. It calls {NAMES.ice}, the ice, when you let it drop. Pinched lower, it blows {NAMES.wind}, the wind. With controllers, squeeze the trigger to pinch.</p>
-          : <p>Something glimmers in the ice: rub it with the mouse. Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
+          ? <p>{NAMES.mountain} appears on the table in front of you. Something glimmers in the ice: rub it. Pinch a ring to move it; pinch both to turn it, or pull them apart to make it bigger. Pinch the snow and lift to raise it. Your right hand throws {NAMES.throw}: pinch and fling. Your left calls {NAMES.storm}, the blizzard, when you reach up: pinch the clouds and pull them down. It calls {NAMES.ice}, the ice, when you let it drop. Pinched lower, it blows {NAMES.wind}, the wind. With controllers, squeeze the trigger to pinch.</p>
+          : <p>Something glimmers in the ice: rub it. Then help it home: Raise lifts snow, Wind blows it away, Frost freezes water. Choose one and hold on the mountain. Drag the room to look around.</p>}
         {report && (
           <p id="report">
             Last headset run: {report.fps.toFixed(0)} frames a second, {(report.late * 100).toFixed(1)}% late, over {report.seconds.toFixed(0)} seconds.

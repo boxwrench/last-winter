@@ -42,6 +42,19 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 - **Ice** has a border along each edge and two woven strands. *Liked: "i like the icele patterns"*
 - **No runes and no emblems.** Some Norse symbols have been taken up by hate groups.
 
+## Water
+
+- Real-looking: you see down through it to dark stones, with moving light on the bottom, sky on the waves and foam at the shore. *Asked for: "better water shader". Untried*
+- The carvers' wave lines are now only a trace. Rings spread from a swimming bird.
+- Thrown frost turns it to pale carved ice you can walk on.
+
+## Spring
+
+![The mountain after the thaw](style/spring.jpg)
+
+- The reward for getting Geiri home. Moss climbs from the shore to the summit, with small pale flowers. The blue leaves the room and the snow stops falling. *Untried*
+- Mossy green, never bright toy green. It appears nowhere else, so it means something.
+
 ## Ice and frost
 
 ![Straight carved crystals](style/ice.jpg)
@@ -50,6 +63,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 - **Never curl or bend them.** *Missed: "they read as organic like a tentacle"*
 - Frost on walls grows outward as a fern. It covers a real wall well.
 - When ice is called it rises in a ring round the mountain, where you can see it, not at your feet.
+- **Everything you call fades by itself.** Ice after about 16 seconds, frost on walls after 22, a storm about 12 after your hand comes down. *Asked for*
 
 ## The sky and the storm
 
@@ -63,7 +77,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 ![The frost hand and a frost fern](style/hand-and-frost.jpg)
 
-- Dark ice gloves with pale woven bands and a twisted arm ring. They turn whiter as power builds. *Set*
+- **Solid** gloves of dark hide with pale woven bands and a twisted arm ring. They turn whiter as power builds. *Asked for: "full opaqu". The see-through version is gone*
 - **Symmetry matters.** *Liked: up is the storm, down is the ice, "its nice symetry"*
 
 | Hand | Gesture | Power |
@@ -75,6 +89,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 | Right | pinch and fling | Hrím, the frost: freezes what it hits |
 | Either | pinch snow and lift | raises the mountain |
 | Either | pinch a ring | carries the mountain |
+| Both | pinch both rings | turns it; pull apart or together to resize it, 45 cm to 1.6 m |
 | Either | rest a finger on a stone | the stone answers |
 
 ## Geiri
@@ -90,9 +105,26 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 - **Music** is slow and spacious, with bowed lyre and nyckelharpa over a low drone. D minor while the winter holds, turning to D major when Geiri wakes. *Liked: "music is perfect"*
 - The music drops back when the storm rises.
 - **Room wind** is muffled, as if heard through walls. **Powers** sound from where they happen in the room.
-- **Geiri** only chirps. No voices or words anywhere.
+- **Geiri** only chirps, never words.
+- **The narrator** is an old storyteller with a Finnish accent: slow, dry, kind. The game turns everything else down while they speak. Script: `docs/narrator-script.md`.
 - Asking for more in the same style: "about 60 bpm, D minor, bowed lyre and nyckelharpa over a low drone, sparse plucked lyre, distant frame drum only now and then; tender, ancient, melancholy with a thread of hope; soft and spacious; begins and ends on the bare drone."
 - The untouched recordings and the full list of requests are in `sound-originals/` on this computer. That folder is not in the project's history, so back it up separately.
+
+## The story
+
+![The crack across Geiri's way](style/way-home.jpg)
+
+| Part | What stops Geiri | What helps |
+|---|---|---|
+| The crack | a split down the mountain | raise snow to fill it |
+| The drift | snow falls across the shelf | blow it away |
+| The sea | too cold to swim | throw frost to bridge it |
+| The storm | the winter comes for you both | hold your hand beside Geiri |
+| Spring | nothing | |
+
+- Geiri asks for help by looking at the trouble, then at you. The narrator helps after 20 seconds.
+- Geiri can never be lost or trapped for good.
+- **Next hook:** something calls back from the sea. *"Not the last, then."*
 
 ## Words and names
 
@@ -119,4 +151,5 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 Newest first.
 
+- **2026-12-26** Asked for: solid hands, better water, storm and ice that fade, resizing with the rings, more story, and a narrator with a Finnish accent. Built, not yet tried on the Quest.
 - **2026-12-26** Sound, straight crystals and steadier placing tried on the Quest: "it all works well music is perfect". 66 frames a second on average, between 54 and 72. The mountain stayed put. Next: more between the sky and the hand.

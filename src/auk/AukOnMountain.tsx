@@ -72,10 +72,19 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     ice.visible = story.isFrozen
     ice.material.uniforms.uThaw.value = story.thaw
     ice.material.uniforms.uTime.value = s.time
-    if (!story.isFrozen) mind.update(delta, { hands, storm: world.storm.strength, cold: world.cold, heightAt, isWater: (x, z) => world.isWater(x, z) })
+    if (!story.isFrozen) {
+      const { hops } = mind
+      mind.update(delta, {
+        hands, storm: world.storm.strength, cold: world.cold, heightAt, leg: story.leg, swims: story.spring > 0.35,
+        isWater: (x, z) => world.isWater(x, z), isDeep: (x, z) => world.isDeep(x, z),
+      })
+      if (mind.hops !== hops) world.power.bursts.push({ at: holder.localToWorld(new THREE.Vector3(0, TALL * 0.4, 0)), normal: s.level, size: 0.5 })
+    }
 
-    const ground = heightAt(mind.x, mind.z)
-    s.y = s.y === null ? ground : s.y + (ground - s.y) * (1 - Math.exp(-delta * 14))
+    // Afloat, it sits as low in the water as a real auk.
+    const ground = heightAt(mind.x, mind.z) - (mind.swimming ? TALL * (0.26 + 0.02 * Math.sin(s.time * 2.2)) : 0)
+    shadow.visible = !mind.swimming
+    s.y = s.y === null ? ground : s.y + (ground - s.y) * (1 - Math.exp(-delta * (mind.swimming ? 2.5 : 14)))
     holder.position.set(mind.x, s.y, mind.z)
     s.up.set(heightAt(mind.x - 2, mind.z) - heightAt(mind.x + 2, mind.z), 4, heightAt(mind.x, mind.z - 2) - heightAt(mind.x, mind.z + 2)).normalize()
     shadow.quaternion.setFromUnitVectors(s.level, s.up)
@@ -94,6 +103,11 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     const lift = Math.atan2(s.eye.y, Math.hypot(s.eye.x, s.eye.z))
     if (mood !== 'stuck') wanted.headTurn += clamp(turn, 0.9) * 0.7 * wakes
     if (mood !== 'cold') wanted.headNod -= clamp(lift, 0.8) * 0.55
+    if (mind.swimming) {
+      wanted.hop = 0
+      wanted.lean += 0.12
+      wanted.roll += Math.sin(s.time * 1.9) * 0.05
+    }
     if (mind.walking) {
       wanted.roll += Math.sin(s.time * 11) * 0.13
       wanted.hop += Math.abs(Math.sin(s.time * 11)) * 0.035

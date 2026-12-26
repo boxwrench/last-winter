@@ -10,6 +10,7 @@ import { insideEdge, seaAt } from './mountain/mountainMap'
 import { ShapeQueue } from './snow/ShapeQueue'
 import { SnowField } from './snow/SnowField'
 import { Story } from './story/story'
+import { DRIFT, driftShapes } from './story/way'
 import type { StoneId } from './room/Stones'
 import type { Cue } from './sound/mix'
 import { RunLog } from './xr/runLog'
@@ -20,6 +21,8 @@ const REACH = 36
 /** From this high the mark on the snow shows faintly, to guide the hand in. */
 const SHOWS_FROM = 60
 
+/** What the mouse or a finger does on a screen. In a headset your hands have all three. */
+export type Tool = 'raise' | 'wind' | 'frost'
 export type Grip = 'none' | 'far' | 'near'
 
 /** Everything that changes while playing. Components move and draw it. */
@@ -46,6 +49,7 @@ export class World {
   public readonly log = new RunLog()
   /** The stone being pressed, and how far. */
   public pressing: { stone: StoneId | null; progress: number } = { stone: null, progress: 0 }
+  public tool: Tool = 'raise'
   public story = new Story()
   /** True once someone sets the cold by hand; the story then leaves it alone. */
   private hasChosenCold = false
@@ -67,10 +71,30 @@ export class World {
     return seaAt(x, z) > 0.3 && this.field.getIce(x, z) < 0.5
   }
 
+  /** The drift across the way: loose, and too deep for short legs. Blown thin or frozen hard, it can be walked. */
+  public isDeep(x: number, z: number): boolean {
+    return this.story.leg === 'drift' && x > DRIFT.fromX && x < DRIFT.toX && this.field.getOffset(x, z) > DRIFT.deep && this.field.getIce(x, z) < 0.5
+  }
+
   /** Moves the story on, and the room's cold with it. */
   public tell(delta: number, rubbed: number): void {
-    this.story.update(delta, rubbed)
+    const { stage } = this.story
+    this.story.update(delta, { rubbed, held: this.mind.held, arrived: this.mind.arrived })
+    if (this.story.stage !== stage) this.turnPage()
     if (!this.hasChosenCold) this.coldTarget = this.story.cold
+  }
+
+  private turnPage(): void {
+    this.log.note(`story: ${this.story.stage}`)
+    if (this.story.stage === 'drift') {
+      for (const shape of driftShapes()) this.shapes.add(shape)
+      this.cues.push('sky-break')
+    }
+    if (this.story.stage === 'home') {
+      this.storm.release()
+      // Even a cold you chose yourself gives way to spring.
+      this.hasChosenCold = false
+    }
   }
 
   public chooseCold(cold: number): void {
