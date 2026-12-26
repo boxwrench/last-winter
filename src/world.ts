@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { AukMind } from './auk/mind'
 import { COLD_STEPS } from './cold/cold'
 import { Storm } from './cold/storm'
 import { createHand, type HandState } from './hands/readHands'
@@ -33,6 +34,7 @@ export class World {
   /** What the hands do to the real room, away from the mountain. */
   public readonly power = new RoomPower()
   public readonly storm = new Storm()
+  public mind = new AukMind((x, z) => this.field.getHeight(x, z))
   public cold = 0
   public coldTarget: number = COLD_STEPS[0]
   /** Counts fresh starts, so the drawn snow knows to clear itself. */
@@ -56,6 +58,7 @@ export class World {
     this.field.clear()
     this.power.clear()
     this.storm.calm()
+    this.mind = new AukMind((x, z) => this.field.getHeight(x, z))
     this.starts += 1
   }
 }

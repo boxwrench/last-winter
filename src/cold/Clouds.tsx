@@ -35,6 +35,11 @@ export function Clouds({ world }: { readonly world: World }) {
           if (a < 0.01) discard;
           // Dark bellies, pale carved edges.
           vec3 colour = mix(vec3(0.50, 0.66, 0.76), vec3(0.09, 0.19, 0.29), smoothstep(0.35, 0.75, puff));
+          // Flowing cut lines, like the carvers' clouds and waves.
+          float bands = noise(p) * 0.7 + noise(p * 2.0 + 9.0) * 0.3;
+          float cutAt = abs(fract(bands * 6.0 - uTime * 0.06) - 0.5);
+          float wide = fwidth(bands * 6.0);
+          colour = mix(colour, vec3(0.80, 0.94, 0.99), (1.0 - smoothstep(0.05, 0.06 + wide, cutAt)) * (1.0 - smoothstep(0.2, 0.5, wide)) * 0.75);
           gl_FragColor = vec4(colour, a);
           #include <colorspace_fragment>
         }

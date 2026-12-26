@@ -66,7 +66,7 @@ void main() {
 }
 `
 
-function createRing(): THREE.Group {
+export function createRing(): THREE.Group {
   // A twisted arm ring, open at the front, its ends drawn to points.
   const group = new THREE.Group()
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })

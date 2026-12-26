@@ -12,7 +12,7 @@ const FORWARD = new THREE.Vector3(0, 0, 1)
 /** A steady number from 0 to 1 for each crystal, so it never changes shape as it grows. */
 const chance = (seed: number, n: number) => (Math.abs(Math.sin(seed * 917.3 + n * 78.233)) * 43758.5453) % 1
 
-function createCrystals(): THREE.InstancedMesh {
+export function createCrystals(count: number): THREE.InstancedMesh {
   // Six-sided, like real ice, with a blunt cut point.
   const profile = [[0.5, 0], [0.42, 0.72], [0.1, 0.97], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y))
   const mesh = new THREE.InstancedMesh(new THREE.LatheGeometry(profile, 6), new THREE.ShaderMaterial({
@@ -40,7 +40,7 @@ function createCrystals(): THREE.InstancedMesh {
         #include <colorspace_fragment>
       }
     `,
-  }), MAX_SPIRES * CRYSTALS)
+  }), count)
   mesh.renderOrder = 3
   return mesh
 }
@@ -135,7 +135,7 @@ function createSpecks(): THREE.Points {
 export function RoomIce({ world }: { readonly world: World }) {
   const { power } = world
   const parts = useMemo(() => {
-    const made = { crystals: createCrystals(), frost: createFrost(), specks: createSpecks() }
+    const made = { crystals: createCrystals(MAX_SPIRES * CRYSTALS), frost: createFrost(), specks: createSpecks() }
     for (const part of Object.values(made)) part.frustumCulled = false
     made.crystals.count = made.frost.count = 0
     return made
@@ -202,7 +202,7 @@ export function RoomIce({ world }: { readonly world: World }) {
     }
     if (power.isHolding(STORM_HAND)) {
       const { point, direction } = world.hands[STORM_HAND]
-      for (let k = 0; k < 9; k += 1) add(point, s.aim.copy(direction).multiplyScalar(4 + 3 * Math.random()), 1.1)
+      for (let k = 0; k < 3; k += 1) add(point, s.aim.copy(direction).multiplyScalar(3 + 4 * Math.random()), 1.6)
     }
     for (let i = 0; i < SPECKS; i += 1) {
       const now = left.getX(i)

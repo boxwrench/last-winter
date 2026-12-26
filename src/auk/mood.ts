@@ -94,3 +94,10 @@ export function poseFor(mood: Mood, time: number): Pose {
   pose.lid = Math.max(pose.lid, blink(time + MOODS.indexOf(mood) * 1.3))
   return pose
 }
+
+/** Moves a pose toward another, so one mood melts into the next. A blink stays quick. */
+export function easeInto(pose: Pose, wanted: Pose, delta: number): void {
+  for (const key of Object.keys(pose) as (keyof Pose)[]) {
+    pose[key] += (wanted[key] - pose[key]) * (1 - Math.exp(-delta * (key === 'lid' ? 40 : 14)))
+  }
+}

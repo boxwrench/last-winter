@@ -91,7 +91,7 @@ interface Hold {
 /** The left hand commands the blizzard; the right hand throws. */
 export const STORM_HAND = 0
 export const THROW_HAND = 1
-export const MAX_SPIRES = 40
+export const MAX_SPIRES = 54
 export const MAX_FROSTS = 24
 /** Seconds the ice stays, then the seconds it takes to go. */
 export const SPIRE_STAYS = 45
@@ -103,6 +103,9 @@ const REMEMBERS = 0.15
 /** Metres the blown snow reaches, and seconds between the marks it leaves. */
 const BLOWS_TO = 4
 const MARKS_EVERY = 0.3
+/** Seconds between spires called from the floor, and how many make one path. */
+const ICE_EVERY = 0.11
+const ICE_ROWS = 18
 
 /**
  * What the hands do away from the mountain. Pinch and throw with one, and frost
@@ -119,7 +122,11 @@ export class RoomPower {
   public readonly charge = [0, 0]
   private hold: Hold | null = null
   private blowingAt: readonly Surface[] | null = null
+  /** Metres to whatever the blown snow meets. */
+  public blowsTo = BLOWS_TO
   private untilMark = 0
+  private untilIce = 0
+  private called = 0
   private readonly step = new THREE.Vector3()
 
   public isHolding(hand: number): boolean {
@@ -133,11 +140,11 @@ export class RoomPower {
 
   public blow(from: THREE.Vector3, direction: THREE.Vector3, delta: number): void {
     if (!this.blowingAt) return
-    this.untilMark -= delta
-    if (this.untilMark > 0) return
-    this.untilMark = MARKS_EVERY
     const hit = nearest(this.blowingAt, from, direction, BLOWS_TO)
-    if (!hit) return
+    this.blowsTo = hit?.away ?? BLOWS_TO
+    this.untilMark -= delta
+    if (this.untilMark > 0 || !hit) return
+    this.untilMark = MARKS_EVERY
     const at = from.clone().addScaledVector(direction, hit.away)
     const { normal } = hit.surface
     const old = this.frosts.find((frost) => frost.at.distanceTo(at) < 0.35 && Math.abs(frost.normal.dot(normal)) > 0.9)
@@ -147,6 +154,34 @@ export class RoomPower {
 
   public stopBlowing(): void {
     this.blowingAt = null
+  }
+
+  /** Breaks ice out of the floor in a widening path from below `from`, round the mountain. */
+  public callIce(from: THREE.Vector3, ahead: THREE.Vector3, delta: number, surfaces: readonly Surface[], mountain: THREE.Vector3): void {
+    this.untilIce -= delta
+    if (this.untilIce > 0) return
+    this.untilIce = ICE_EVERY
+    const row = this.called % ICE_ROWS
+    this.called += 1
+    const out = 0.3 + row * 0.1
+    const aside = (row % 2 === 0 ? 1 : -1) * (0.06 + row * 0.025) * (0.6 + 0.8 * Math.random())
+    const at = new THREE.Vector3(from.x + ahead.x * out - ahead.z * aside, from.y, from.z + ahead.z * out + ahead.x * aside)
+    // The path parts round the mountain.
+    const dx = at.x - mountain.x
+    const dz = at.z - mountain.z
+    const near = Math.hypot(dx, dz)
+    if (near < 0.7) {
+      const push = (0.7 + 0.15 * Math.random()) / Math.max(near, 0.01)
+      at.x = mountain.x + dx * push
+      at.z = mountain.z + dz * push
+    }
+    const below = nearest(surfaces.filter(({ normal }) => Math.abs(normal.y) > 0.8), at, new THREE.Vector3(0, -1, 0), 3)
+    if (!below) return
+    at.y -= below.away
+    const height = below.away < 0.25 ? 0.15 : 0.3 + 0.35 * Math.random() + row * 0.015
+    this.addSpire(at, UP, height)
+    if (row % 4 === 0) this.addFrost(at, UP, 0.5)
+    this.bursts.push({ at: at.clone(), normal: UP })
   }
 
   public begin(point: THREE.Vector3, surfaces: readonly Surface[]): void {

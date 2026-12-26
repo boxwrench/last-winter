@@ -69,3 +69,21 @@ describe('powers in the real room', () => {
     expect(power.spires.length + power.frosts.length).toBe(0)
   })
 })
+
+describe('ice called up from the floor', () => {
+  it('breaks out in a path leading away, and leaves the mountain alone', () => {
+    const power = new RoomPower()
+    const mountain = new THREE.Vector3(0, 0.74, -0.9)
+    for (let t = 0; t < 2; t += FRAME) {
+      power.callIce(new THREE.Vector3(-0.3, 0.5, 0), ahead, FRAME, room, mountain)
+      power.update(FRAME)
+    }
+    expect(power.spires.length).toBeGreaterThan(8)
+    for (const { at, height } of power.spires) {
+      expect(at.y).toBeCloseTo(0)
+      expect(height).toBeLessThan(1)
+      expect(Math.hypot(at.x - mountain.x, at.z - mountain.z)).toBeGreaterThan(0.6)
+    }
+    expect(Math.min(...power.spires.map(({ at }) => at.z))).toBeLessThan(-0.6)
+  })
+})

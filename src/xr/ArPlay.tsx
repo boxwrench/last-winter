@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { readHands } from '../hands/readHands'
+import { Lowering } from '../hands/lowering'
 import { SIZE } from '../mountain/mountainMap'
 import { handleAt } from '../room/Handles'
 import { stoneAt, type StoneId } from '../room/Stones'
@@ -75,6 +76,7 @@ export function ArPlay({ world, place }: Props) {
     carriers: [false, false],
     walls: [] as Surface[],
     /** Where the storm hand was, to feel it sweep. */
+    lowering: new Lowering(),
     swept: null as THREE.Vector3 | null,
     touched: [null, null] as (StoneId | null)[],
   })
@@ -111,6 +113,15 @@ export function ArPlay({ world, place }: Props) {
     s.swept = caller.tracked ? (s.swept ?? new THREE.Vector3()).copy(caller.point) : null
     v.eye.setFromMatrixPosition(camera.matrixWorld)
     world.storm.update(step, s.looking === null && caller.tracked && caller.tip.y > v.eye.y + 0.08, v.sweep)
+
+    // Let drop below the table, the same hand calls ice up from the floor.
+    const low = Math.min(group.position.y - 0.04, v.eye.y - 0.45)
+    if (s.lowering.update(step, s.looking === null && caller.tracked ? caller.point.y : null, low) && s.looking === null) {
+      camera.getWorldDirection(v.look).setY(0).normalize()
+      // Out to the left of where you look, clear of the table.
+      v.look.applyAxisAngle(camera.up, 0.45)
+      world.power.callIce(v.local.copy(caller.point).setY(Math.min(caller.point.y, low)), v.look, step, findSurfaces(frame, space, s.walls), group.position)
+    }
 
     const unpin = () => {
       s.placement += 1

@@ -2,11 +2,14 @@ import { Canvas } from '@react-three/fiber'
 import { useXR, useXRSessionModeSupported, XR } from '@react-three/xr'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { AukOnMountain } from './auk/AukOnMountain'
 import { Clouds } from './cold/Clouds'
 import { ColdRoom } from './cold/ColdRoom'
 import { FrostOnTable } from './cold/FrostOnTable'
+import { IceStaff } from './hands/IceStaff'
 import { HandMark } from './hands/HandMark'
 import { FrostHands } from './hands/FrostHands'
+import { FlowRibbons } from './room/FlowRibbons'
 import { Handles } from './room/Handles'
 import { PretendRoom } from './room/PretendRoom'
 import { RoomIce } from './room/RoomIce'
@@ -34,10 +37,11 @@ function Scene({ world, onReport }: {
       <ColdRoom world={world} inHeadset={inHeadset} />
       <group ref={place}>
         <Mountain world={world} />
+        <AukOnMountain world={world} />
         <FrostOnTable />
         {inHeadset && <><Stones /><Handles world={world} /></>}
       </group>
-      {inHeadset ? <><FrostHands world={world} /><RoomIce world={world} /><Clouds world={world} /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
+      {inHeadset ? <><FrostHands world={world} /><IceStaff world={world} /><FlowRibbons world={world} /><RoomIce world={world} /><Clouds world={world} /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
     </>
   )
 }
@@ -95,7 +99,7 @@ export function App() {
         </label>
         <button id="again" onClick={() => world.startAgain()}>Start again</button>
         {canUseAr
-          ? <p>The mountain appears on the table in front of you. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Away from the mountain: pinch and throw with your right hand. Reach up with your left to call a blizzard, or pinch it to blow snow.</p>
+          ? <p>The mountain appears on the table in front of you. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Away from the mountain: pinch and throw with your right hand. Reach up with your left to call a blizzard, let it drop to raise ice from the floor, or pinch it to blow. With controllers, squeeze the trigger to pinch.</p>
           : <p>Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
         {report && (
           <p id="report">

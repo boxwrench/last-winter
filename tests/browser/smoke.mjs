@@ -281,7 +281,62 @@ run('storm: pretend headset: a raised left hand calls a blizzard, a pinch blows 
   })
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${SHOTS}/storm-blow.png` })
+  await page.evaluate(() => { window.quest.position.x -= 0.9; window.quest.quaternion.set(-0.12, -0.35, -0.04, 0.93).normalize() })
+  await page.waitForTimeout(100)
+  await page.screenshot({ path: `${SHOTS}/storm-side.png` })
+  await page.evaluate(() => { window.quest.position.x += 0.9 })
   check(await page.evaluate(() => window.__winter.world.power.frosts.length) > 0, 'blowing left no frost')
+  await page.evaluate(() => window.quest.hands.left.updatePinchValue(0))
+  await page.waitForTimeout(200)
+  await left(-0.3, -0.95, -0.2)
+  await page.evaluate(() => window.quest.quaternion.set(-0.24, 0.2, 0.05, 0.95).normalize())
+  await page.waitForTimeout(2300)
+  await page.screenshot({ path: `${SHOTS}/storm-ice.png` })
+  const ice = await page.evaluate(() => window.__winter.world.power.spires.length)
+  check(ice > 5, `dropping the hand raised only ${ice} spires`)
+  check(errors.length === 0, errors.join('\n'))
+  await page.close()
+})
+
+run('auk: pretend headset with controllers: the bird comes to a patient hand, flinches from a fast one', async () => {
+  const { page, errors } = await enterQuest()
+  await page.evaluate(() => {
+    const { quest, __winter: { world } } = window
+    quest.primaryInputMode = 'controller'
+    world.storm.calm()
+    quest.controllers.left.position.set(-0.5, 1, 0.3)
+  })
+  await page.waitForTimeout(300)
+  /** Holds the right controller's tip beside the bird. */
+  const beside = (dx, dy, dz) => page.evaluate(([dx, dy, dz]) => {
+    const { world, place } = window.__winter
+    const { mind, field } = world
+    const [x, y, z] = place(mind.x + dx, field.getHeight(mind.x, mind.z) + dy, mind.z + dz)
+    const { position } = window.quest.controllers.right
+    const { point } = world.hands[1]
+    position.set(position.x + x - point.x, position.y + y - point.y, position.z + z - point.z)
+  }, [dx, dy, dz])
+  await beside(30, 30, 30)
+  await page.waitForTimeout(2200)
+  const [x, y, z] = await page.evaluate(() => {
+    const { world, place } = window.__winter
+    return place(world.mind.x, world.field.getHeight(world.mind.x, world.mind.z) + 5, world.mind.z)
+  })
+  await page.evaluate(([x, y, z]) => {
+    window.quest.position.set(x + 0.02, y + 0.06, z + 0.17)
+    window.quest.quaternion.set(-0.17, 0, 0, 0.985).normalize()
+  }, [x, y, z])
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `${SHOTS}/auk-first.png` })
+  // It startles as the hand arrives, then learns to trust it.
+  await beside(8, 6, 3)
+  await page.waitForTimeout(3300)
+  await page.screenshot({ path: `${SHOTS}/auk-hand.png` })
+  const mood = () => page.evaluate(() => window.__winter.world.mind.mood)
+  check(await mood() === 'joyful', `beside a still hand it was ${await mood()}`)
+  await beside(20, 12, 10)
+  await page.waitForTimeout(60)
+  check(await mood() === 'scared', `at a fast hand it was ${await mood()}`)
   check(errors.length === 0, errors.join('\n'))
   await page.close()
 })
