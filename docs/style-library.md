@@ -106,7 +106,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 - The music drops back when the storm rises.
 - **Room wind** is muffled, as if heard through walls. **Powers** sound from where they happen in the room.
 - **Geiri** only chirps, never words.
-- **The narrator** is an old storyteller with a Finnish accent: slow, dry, kind. The game turns everything else down while they speak. Script: `docs/narrator-script.md`.
+- **The narrator** is a deep-voiced man with a Finnish accent, slow and unhurried. All 16 lines are recorded. *Chosen, untried in the headset* The game turns everything else down while they speak. Script: `docs/narrator-script.md`.
 - Asking for more in the same style: "about 60 bpm, D minor, bowed lyre and nyckelharpa over a low drone, sparse plucked lyre, distant frame drum only now and then; tender, ancient, melancholy with a thread of hope; soft and spacious; begins and ends on the bare drone."
 - The untouched recordings and the full list of requests are in `sound-originals/` on this computer. That folder is not in the project's history, so back it up separately.
 
@@ -151,6 +151,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 Newest first.
 
+- **2026-12-26** The narrator's voice arrived: deep, determined, Finnish. Made a little louder and evened out for the game.
 - **2026-12-26** Tried again on the Quest: "she like it so far". Asked for: the bird should follow the hand more easily.
 - **2026-12-26** Asked for: solid hands, better water, storm and ice that fade, resizing with the rings, more story, and a narrator with a Finnish accent. Built, not yet tried on the Quest.
 - **2026-12-26** Sound, straight crystals and steadier placing tried on the Quest: "it all works well music is perfect". 66 frames a second on average, between 54 and 72. The mountain stayed put. Next: more between the sky and the hand.

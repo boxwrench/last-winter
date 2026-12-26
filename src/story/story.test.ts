@@ -147,6 +147,12 @@ describe('snow at the mountain\'s foot', () => {
 })
 
 describe('the narrator', () => {
+  it('has a recording for every line, and no strays', () => {
+    const recorded = Object.keys(import.meta.glob('./voice/*.mp3')).map((path) => path.replace('./voice/', '').replace('.mp3', '')).sort()
+    const written = Object.values(LINES).flatMap(({ opens, help }) => (help ? [opens.id, help.id] : [opens.id])).sort()
+    expect(recorded).toEqual(written)
+  })
+
   it('has every line in the script, word for word', () => {
     for (const { opens, help } of Object.values(LINES)) {
       for (const line of help ? [opens, help] : [opens]) {
