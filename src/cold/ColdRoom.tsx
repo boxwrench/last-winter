@@ -13,6 +13,7 @@ uniform vec3 uCentre;
 uniform vec3 uBox;
 uniform float uTime;
 uniform float uPixels;
+uniform vec4 uPull[2]; // each hand, and how strongly it draws the snow in
 attribute vec4 aSeed; // place in the box, and size
 varying float vFade;
 void main() {
@@ -22,6 +23,13 @@ void main() {
   p.z += cos(uTime * 0.4 + aSeed.z * 40.0) * 0.06;
   // Wraps round the viewer, so the snow never runs out and never jumps.
   p = uCentre + mod(p - uCentre, uBox) - uBox * 0.5;
+  for (int i = 0; i < 2; i++) {
+    vec3 off = p - uPull[i].xyz;
+    float pull = uPull[i].w * exp(-dot(off, off) * 5.0);
+    float turn = pull * 5.0;
+    off.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * off.xz;
+    p = uPull[i].xyz + off * (1.0 - pull * 0.55);
+  }
   vec4 view = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
   float away = -view.z;
@@ -75,6 +83,7 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
       depthWrite: false,
       uniforms: {
         uCentre: { value: new THREE.Vector3() }, uBox: { value: BOX }, uTime: { value: 0 }, uPixels: { value: 1000 },
+        uPull: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       },
     })
     const points = new THREE.Points(geometry, material)
@@ -87,8 +96,9 @@ export function ColdRoom({ world, inHeadset }: { readonly world: World; readonly
     world.cold = easeCold(world.cold, world.coldTarget, delta)
     const opacity = blueOpacity(world.cold)
     tint.opacity = opacity
-    const { uCentre, uTime, uPixels } = flakes.material.uniforms
+    const { uCentre, uTime, uPixels, uPull } = flakes.material.uniforms
     uCentre.value.setFromMatrixPosition(camera.matrixWorld)
+    world.hands.forEach(({ point }, i) => uPull.value[i].set(point.x, point.y, point.z, world.power.charge[i]))
     uTime.value += Math.min(delta, 0.05)
     uPixels.value = inHeadset ? gl.xr.getSession()?.renderState.baseLayer?.framebufferHeight ?? 1800 : gl.domElement.height
     flakes.geometry.setDrawRange(0, Math.round(FLAKES * Math.min(1, world.cold)))

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { COLD_STEPS } from './cold/cold'
 import { createHand, type HandState } from './hands/readHands'
 import { RaiseStroke } from './hands/raiseStroke'
+import { RoomPower } from './room/roomPower'
 import { insideEdge } from './mountain/mountainMap'
 import { ShapeQueue } from './snow/ShapeQueue'
 import { SnowField } from './snow/SnowField'
@@ -28,6 +29,8 @@ export class World {
   public readonly stats = new FrameStats()
   /** For each carrying ring: 0 at rest, 1 a hand is near, 2 held. */
   public readonly handleGlow = [0, 0]
+  /** What the hands do to the real room, away from the mountain. */
+  public readonly power = new RoomPower()
   public cold = 0
   public coldTarget: number = COLD_STEPS[0]
   /** Counts fresh starts, so the drawn snow knows to clear itself. */
@@ -49,6 +52,7 @@ export class World {
     for (const stroke of this.strokes) stroke.end()
     this.shapes.clear()
     this.field.clear()
+    this.power.clear()
     this.starts += 1
   }
 }

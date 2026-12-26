@@ -40,7 +40,7 @@ export function HandMark({ world, place }: {
       light.visible = edge.visible = hand.tracked
       beads.visible = hand.tracked && cursor.w > 0
       if (!hand.tracked) return
-      const holding = cursor.w === 2
+      const holding = cursor.w === 2 || world.power.isHolding(i)
       // Grows as the fingers close, then turns white when it has hold.
       const size = holding ? 0.0085 : 0.004 + 0.003 * hand.closeness
       light.position.copy(hand.point)

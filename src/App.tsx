@@ -5,9 +5,10 @@ import * as THREE from 'three'
 import { ColdRoom } from './cold/ColdRoom'
 import { FrostOnTable } from './cold/FrostOnTable'
 import { HandMark } from './hands/HandMark'
-import { HandCutout } from './hands/HandCutout'
+import { FrostHands } from './hands/FrostHands'
 import { Handles } from './room/Handles'
 import { PretendRoom } from './room/PretendRoom'
+import { RoomIce } from './room/RoomIce'
 import { ScreenPlay } from './room/ScreenPlay'
 import { Stones } from './room/Stones'
 import { Mountain } from './snow/Mountain'
@@ -35,7 +36,7 @@ function Scene({ world, onReport }: {
         <FrostOnTable />
         {inHeadset && <><Stones /><Handles world={world} /></>}
       </group>
-      {inHeadset ? <><HandCutout /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
+      {inHeadset ? <><FrostHands world={world} /><RoomIce world={world} /><ArPlay world={world} place={place} /><HandMark world={world} place={place} /></> : <ScreenPlay world={world} place={place} />}
     </>
   )
 }
@@ -93,7 +94,7 @@ export function App() {
         </label>
         <button id="again" onClick={() => world.startAgain()}>Start again</button>
         {canUseAr
-          ? <p>The mountain appears on the table in front of you. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it.</p>
+          ? <p>The mountain appears on the table in front of you. Pinch a ring to move it, both to turn it. Pinch the snow and lift to raise it. Away from the mountain, pinch and lift to raise ice in your own room, or pinch and throw.</p>
           : <p>Hold on the snow to raise it. Drag to draw a ramp. Drag the room to look around.</p>}
         {report && (
           <p id="report">

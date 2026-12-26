@@ -8,6 +8,7 @@ import { stoneAt, type StoneId } from '../room/Stones'
 import type { World } from '../world'
 import { Carry, settleHeight, type Standing } from './carry'
 import { insideOutline, mountainWidth } from './placement'
+import { findSurfaces } from './roomSurfaces'
 
 /** Seconds to look for a table before guessing where one is. Finding one takes 2 to 3. */
 const TABLE_WAIT = 2.5
@@ -82,6 +83,7 @@ export function ArPlay({ world, place }: Props) {
       live.anchor?.delete()
       live.anchor = null
       world.handleGlow.fill(0)
+      world.power.clear()
       for (const stroke of world.strokes) stroke.end()
       for (const cursor of world.cursors) cursor.w = 0
     }
@@ -93,6 +95,7 @@ export function ArPlay({ world, place }: Props) {
     if (!frame || !space || !group) return
     stats.add(delta)
     readHands(frame, space, hands)
+    world.power.update(Math.min(delta, 0.05))
     const s = state.current
 
     const unpin = () => {
@@ -176,6 +179,7 @@ export function ArPlay({ world, place }: Props) {
       const cursor = world.cursors[i]
       if (!hand.tracked || s.carriers[i]) {
         stroke.end()
+        world.power.end(i)
         cursor.w = 0
         s.touched[i] = null
         return
@@ -203,7 +207,12 @@ export function ArPlay({ world, place }: Props) {
         source?.gamepad?.hapticActuators?.[0]?.pulse(0.5, 60)
       } else if (hand.pinching) stroke.move(x, z, y)
       else stroke.end()
-      const strength = stroke.shape !== null ? 2 : grip === 'near' ? 1 : grip === 'far' ? 0.4 : 0
+
+      // Away from the mountain the same pinch works on the real room.
+      if (hand.pinched && grip === 'none' && stone === null) world.power.begin(i, hand.point, findSurfaces(frame, space))
+      else if (hand.pinching) world.power.move(i, hand.point, delta, grip === 'none')
+      else world.power.end(i)
+      const strength = world.power.isHolding(i) ? 0 : stroke.shape !== null ? 2 : grip === 'near' ? 1 : grip === 'far' ? 0.4 : 0
       // The ring closes in with the fingers, so you can see a pinch about to take hold.
       cursor.set(x, z, 5.5 - 3 * hand.closeness, strength)
     })

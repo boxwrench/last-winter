@@ -119,7 +119,8 @@ run('phone-sized screen has no errors', async () => {
   await page.close()
 })
 
-run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the hand, leave, return', async () => {
+/** Enters the pretend Quest, ready to play, with ways to move its right hand. */
+async function enterQuest() {
   const { page, errors } = await open('quest', { width: 1200, height: 800 })
   // An impatient second press must not ask for a second session.
   await page.evaluate(() => {
@@ -147,8 +148,13 @@ run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the
     quest.position.set(0, 1.45, 0.4)
     quest.quaternion.set(-0.34, 0, 0, 0.94)
   })
-  // It appears by itself, with no pinch needed, even though no table is found here.
   await page.waitForTimeout(2600)
+  return { page, errors, pinch, reach }
+}
+
+run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the hand, leave, return', async () => {
+  const { page, errors, pinch, reach } = await enterQuest()
+  // It appears by itself, with no pinch needed, even though no table is found here.
   const middle = () => page.evaluate(() => window.__winter.place(0, 0, 0))
   const first = await middle()
   check(first[1] > 0.5 && first[1] < 0.9, `the mountain appeared at height ${first[1]}`)
@@ -185,6 +191,9 @@ run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the
   await page.screenshot({ path: `${SHOTS}/quest-raised.png` })
   const raised = await page.evaluate(() => Math.max(...window.__winter.world.field.raised))
   check(raised > 6, `lifting raised only ${raised}`)
+  await pinch(0)
+  await page.waitForTimeout(150)
+
   await page.evaluate(() => { window.quest.hands.right.connected = false })
   await page.waitForTimeout(300)
   check(await page.evaluate(() => window.__winter.world.strokes.every((stroke) => stroke.shape === null)), 'a lost hand kept hold of the snow')
@@ -195,6 +204,63 @@ run('quest: pretend headset: appears, carry it, raise with a bare hand, lose the
   check(await page.isVisible('#report'), 'no frame report after the headset run')
   await page.click('#enter')
   await page.waitForTimeout(1200)
+  check(errors.length === 0, errors.join('\n'))
+  await page.close()
+})
+
+run('room: pretend headset: ice from the floor, a throw leaves frost', async () => {
+  const { page, errors, pinch, reach } = await enterQuest()
+  // Powers in the room itself: lift ice from the floor, then throw frost at it.
+  const glide = (by, seconds, letGo) => page.evaluate(([by, seconds, letGo]) => new Promise((done) => {
+    const { right } = window.quest.hands
+    const from = [right.position.x, right.position.y, right.position.z]
+    const start = performance.now()
+    const step = () => {
+      const t = Math.min(1, (performance.now() - start) / 1000 / seconds)
+      right.position.set(from[0] + by[0] * t, from[1] + by[1] * t, from[2] + by[2] * t)
+      if (t === 1 && letGo) right.updatePinchValue(0)
+      if (t < 1) setTimeout(step, 8)
+      else done()
+    }
+    step()
+  }), [by, seconds, letGo])
+  const snowBefore = await page.evaluate(() => Math.max(...window.__winter.world.field.raised))
+  await page.evaluate(() => window.quest.quaternion.set(-0.3, -0.3, -0.1, 0.9).normalize())
+  await reach(105, 20, 0)
+  await pinch(1)
+  await page.waitForTimeout(150)
+  await glide([0, 0.3, 0], 0.7)
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `${SHOTS}/quest-ice.png` })
+  const grown = await page.evaluate(() => Math.max(0, ...window.__winter.world.power.spires.map((spire) => spire.height)))
+  check(grown > 0.4, `lifting in the room raised ice only ${grown}`)
+  await pinch(0)
+  await page.waitForTimeout(300)
+  await pinch(1)
+  await page.waitForTimeout(150)
+  await glide([0.12, -0.35, -0.2], 0.18, true)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: `${SHOTS}/quest-frost.png` })
+  check(await page.evaluate(() => window.__winter.world.power.frosts.length) === 1, 'a throw left no frost')
+  /** Moves the pretend head to look at a spot from an offset. */
+  const lookAt = (spot, from) => page.evaluate(([spot, from]) => {
+    const [x, y, z] = from
+    const yaw = Math.atan2(x, z)
+    const pitch = -Math.atan2(y, Math.hypot(x, z))
+    const { position, quaternion } = window.quest
+    position.set(spot[0] + x, spot[1] + y, spot[2] + z)
+    quaternion.set(Math.sin(pitch / 2) * Math.cos(yaw / 2), Math.cos(pitch / 2) * Math.sin(yaw / 2), -Math.sin(pitch / 2) * Math.sin(yaw / 2), Math.cos(pitch / 2) * Math.cos(yaw / 2))
+  }, [spot, from])
+  await lookAt(await page.evaluate(() => window.__winter.world.power.frosts[0].at.toArray()), [0.2, 1.1, 0.9])
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${SHOTS}/room-frost.png` })
+  await lookAt(await page.evaluate(() => window.__winter.world.hands[1].point.toArray()), [0.02, 0.16, 0.2])
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${SHOTS}/room-hand.png` })
+  await pinch(1)
+  await page.waitForTimeout(900)
+  await page.screenshot({ path: `${SHOTS}/room-hand-cold.png` })
+  check(await page.evaluate(() => Math.max(...window.__winter.world.field.raised)) <= snowBefore, 'powers in the room also raised snow')
   check(errors.length === 0, errors.join('\n'))
   await page.close()
 })
