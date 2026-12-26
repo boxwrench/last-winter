@@ -44,15 +44,27 @@ export function App() {
   const stats = useMemo(() => new FrameStats(), [])
   const [report, setReport] = useState<RunReport | null>(null)
   const [cold, setCold] = useState(world.coldTarget * 100)
+  const starting = useRef(false)
+  const [isStarting, setIsStarting] = useState(false)
   const [problem, setProblem] = useState('')
   const canUseAr = useXRSessionModeSupported('immersive-ar')
 
   const enter = async () => {
+    // Starting can take seconds while the headset asks permission. A second
+    // press would be refused, and its message would hide what really happened.
+    if (starting.current) return
+    starting.current = true
+    setIsStarting(true)
     setProblem('')
     try {
       await xrStore.enterAR()
     } catch (error) {
+      console.error('Could not start AR', error)
+      await xrStore.getState().session?.end().catch(() => {})
       setProblem(`The headset would not start: ${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      starting.current = false
+      setIsStarting(false)
     }
   }
 
@@ -69,7 +81,7 @@ export function App() {
         </XR>
       </Canvas>
       <div className="panel">
-        {canUseAr && <button id="enter" onClick={enter}>Put it on my table</button>}
+        {canUseAr && <button id="enter" onClick={enter} disabled={isStarting}>{isStarting ? 'Starting…' : 'Put it on my table'}</button>}
         <label htmlFor="cold">Cold
           <input
             id="cold" type="range" min="0" max="100" value={cold}

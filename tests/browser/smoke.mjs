@@ -117,8 +117,14 @@ run('phone-sized screen has no errors', async () => {
 
 run('quest: pretend headset: place, raise with a bare hand, lose the hand, leave, return', async () => {
   const { page, errors } = await open('quest', { width: 1200, height: 800 })
-  await page.click('#enter')
+  // An impatient second press must not ask for a second session.
+  await page.evaluate(() => {
+    const button = document.querySelector('#enter')
+    button.click()
+    button.click()
+  })
   await page.waitForTimeout(1500)
+  check(!(await page.isVisible('[role=alert]')), `pressing twice: ${await page.textContent('[role=alert]').catch(() => '')}`)
   const pinch = (value) => page.evaluate((v) => {
     window.quest.hands.right.updatePinchValue(v)
   }, value)
