@@ -1,4 +1,5 @@
 import type * as THREE from 'three'
+import { download } from './download'
 import { type Cue, CUE_LEVEL, CUES, type Loop, LOOPS } from './mix'
 
 /** Whatever recordings of the narrator there are, by name. Missing ones simply stay captions. */
@@ -122,9 +123,7 @@ export class Sounds {
 
   private async load(name: Cue | Loop): Promise<void> {
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL}sounds/${name}.ogg`)
-      if (!response.ok) throw new Error(`${response.status}`)
-      const buffer = await this.context.decodeAudioData(await response.arrayBuffer())
+      const buffer = await this.context.decodeAudioData(await download(`${import.meta.env.BASE_URL}sounds/${name}.ogg`))
       this.ready.set(name, buffer)
       if ((LOOPS as readonly string[]).includes(name)) this.startLoop(name as Loop, buffer)
     } catch (error) {
@@ -134,7 +133,7 @@ export class Sounds {
 
   private async loadVoice(id: string, url: string): Promise<void> {
     try {
-      this.voices.set(id, await this.context.decodeAudioData(await (await fetch(url)).arrayBuffer()))
+      this.voices.set(id, await this.context.decodeAudioData(await download(url)))
     } catch (error) {
       console.warn(`The narrator's line ${id} could not be loaded`, error)
     }
