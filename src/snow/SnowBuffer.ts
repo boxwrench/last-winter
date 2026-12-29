@@ -3,7 +3,7 @@ import { SIZE } from '../mountain/mountainMap'
 import { withPreservedRenderTarget } from '../rendering/renderTargetState'
 import { quadVertexShader } from './gpu'
 import { LOOSE_SNOW_SLOPE, MIN_FLOW_PER_WIDTH, SLIDE_RATE } from './slide'
-import { BARES, MAX_TOUCHES, type Touch, touchChunk } from './touches'
+import { BARES, MAX_TOUCHES, SOFTENS, type Touch, touchChunk } from './touches'
 import { growth, MAX_SHAPES, type SnowShape, snowShapeChunk } from './snowShape'
 
 const RESOLUTION = 512
@@ -14,6 +14,7 @@ const fragmentShader = `
 uniform sampler2D uSnow;
 uniform float uSliding;
 uniform float uClear;
+uniform float uMelt;
 varying vec2 vUv;
 ${snowShapeChunk}
 ${touchChunk}
@@ -64,6 +65,9 @@ void main() {
     here = max(0.0, here - blown);
     ice = max(ice, uFreeze[i] * felt);
   }
+  here = max(0.0, here - uMelt);
+  ice = max(0.0, ice - uMelt * ${SOFTENS.toFixed(3)});
+  bare = max(0.0, bare - uMelt * ${SOFTENS.toFixed(3)});
   here *= 1.0 - uClear;
   ice *= 1.0 - uClear;
   bare *= 1.0 - uClear;
@@ -95,6 +99,7 @@ export class SnowBuffer {
         uSnow: { value: null },
         uSliding: { value: 0 },
         uClear: { value: 0 },
+        uMelt: { value: 0 },
         uShapeCount: { value: 0 },
         uTouchCount: { value: 0 },
         uTouch: { value: Array.from({ length: MAX_TOUCHES }, () => new THREE.Vector4()) },
@@ -112,7 +117,7 @@ export class SnowBuffer {
     return this.targets[0].texture
   }
 
-  public update(gl: THREE.WebGLRenderer, dt: number, shapes: readonly SnowShape[], touches: readonly Touch[]): void {
+  public update(gl: THREE.WebGLRenderer, dt: number, shapes: readonly SnowShape[], touches: readonly Touch[], melted = 0): void {
     const { uniforms } = this.material
     uniforms.uShapeCount.value = shapes.length
     shapes.forEach((shape, i) => {
@@ -123,12 +128,13 @@ export class SnowBuffer {
       uniforms.uTouch.value[i].set(x, z, radius, blow)
       uniforms.uFreeze.value[i] = freeze
     })
-    // Touches add up, so they go into one pass only.
+    // Touches and melting add up, so they go into one pass only.
     uniforms.uTouchCount.value = touches.length
+    uniforms.uMelt.value = melted
     this.owed = Math.min(this.owed + dt, STEP * MOST_STEPS)
     let steps = Math.floor(this.owed / STEP + 1e-4)
     this.owed = Math.max(0, this.owed - steps * STEP)
-    if (steps === 0 && shapes.length + touches.length > 0) {
+    if (steps === 0 && shapes.length + touches.length + melted > 0) {
       uniforms.uSliding.value = 0
       this.pass(gl)
     }
@@ -136,8 +142,10 @@ export class SnowBuffer {
     for (; steps > 0; steps -= 1) {
       this.pass(gl)
       uniforms.uTouchCount.value = 0
+      uniforms.uMelt.value = 0
     }
     uniforms.uTouchCount.value = 0
+    uniforms.uMelt.value = 0
   }
 
   public clear(gl: THREE.WebGLRenderer): void {

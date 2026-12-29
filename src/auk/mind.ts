@@ -1,7 +1,7 @@
 import { insideEdge, seaAt } from '../mountain/mountainMap'
 import { FRONT, LEGS } from '../story/way'
 import type { Mood } from './mood'
-import { findRoute, type Ground, type Route, stillWalks } from './route'
+import { findRoute, type Ground, type Route, type Spot, stillWalks } from './route'
 
 /** Mountain units throughout: 1 is about 8 mm. */
 export interface Surroundings {
@@ -17,6 +17,8 @@ export interface Surroundings {
   isDeep?(x: number, z: number): boolean
   /** The winter is over, and the sea is its own again. */
   readonly swims?: boolean
+  /** Somewhere it would like to be, and whom it looks at there. */
+  readonly joins?: Spot & { readonly looks: Spot } | null
 }
 
 const FAST = 170
@@ -78,6 +80,7 @@ export class AukMind {
   private route: Route | null = null
   private untilThink = 0
   private shutIn = 0
+  private apart = 0
   private lead = { x: 0, z: 0, stillFor: 0 }
   /** Where the hand was when it last chose a way to it; null while finding its own. */
   private sought: { x: number; z: number } | null = null
@@ -104,6 +107,13 @@ export class AukMind {
       this.swim(delta)
       return
     }
+    if (around.joins && around.isWater(this.x, this.z)) {
+      // Straight ashore, to see who it is.
+      this.swimming = true
+      this.paddle(delta, around.joins, SWIMS * 1.6)
+      this.mood = 'curious'
+      return
+    }
     const near = around.hands
       .map((hand) => ({ hand, away: Math.hypot(hand.x - this.x, hand.y - around.heightAt(this.x, this.z) - 5, hand.z - this.z) }))
       .sort((a, b) => a.away - b.away)[0]
@@ -120,7 +130,8 @@ export class AukMind {
     const lead = this.startled === 0 ? this.findLead(delta, around) : null
     if (lead) isBlocked = !this.follow(delta, around, lead)
     else if (around.leg && this.startled === 0 && this.stormed === 0) isBlocked = !this.goHome(delta, around, around.leg)
-    if (!this.walking && !isBlocked && !lead) this.face(0, delta)
+    else if (around.joins && this.startled === 0) this.join(delta, around, around.joins)
+    if (!this.walking && !isBlocked && !lead && !around.joins) this.face(0, delta)
     this.blocked = isBlocked ? this.blocked + delta : 0
     this.mood = this.feel(around)
   }
@@ -158,13 +169,13 @@ export class AukMind {
     if (Math.hypot(lead.x - this.lead.x, lead.z - this.lead.z) > MOVED) this.lead = { ...lead, stillFor: 0 }
     else this.lead.stillFor += delta
     // With nowhere else to be, it stays by you as long as you like.
-    return around.leg && this.lead.stillFor > BORED_AFTER ? null : lead
+    return (around.leg || around.joins) && this.lead.stillFor > BORED_AFTER ? null : lead
   }
 
   /** Comes to a hand by whatever way it can walk. False if something keeps it from getting near. */
-  private follow(delta: number, around: Surroundings, hand: { x: number; z: number }): boolean {
+  private follow(delta: number, around: Surroundings, hand: Spot, stopsAt = STOPS_AT): boolean {
     const away = Math.hypot(hand.x - this.x, hand.z - this.z)
-    if (away < STOPS_AT) {
+    if (away < stopsAt) {
       this.face(Math.atan2(hand.x - this.x, hand.z - this.z), delta)
       this.route = null
       return true
@@ -204,6 +215,32 @@ export class AukMind {
     this.face(Math.atan2(ahead.x - this.x, ahead.z - this.z), delta)
     this.walking = true
     return true
+  }
+
+  /** Goes to keep someone company. Cut off for long, it hops over. */
+  private join(delta: number, around: Surroundings, { looks, ...spot }: Spot & { readonly looks: Spot }): void {
+    this.follow(delta, around, spot, 2.5)
+    if (this.walking) {
+      this.apart = 0
+      return
+    }
+    this.face(Math.atan2(looks.x - this.x, looks.z - this.z), delta)
+    this.apart = Math.hypot(spot.x - this.x, spot.z - this.z) < 5 ? 0 : this.apart + delta
+    if (this.apart < PATIENCE) return
+    this.apart = 0
+    this.x = spot.x
+    this.z = spot.z
+    this.route = null
+    this.hops += 1
+  }
+
+  private paddle(delta: number, to: Spot, speed: number): void {
+    const far = Math.hypot(to.x - this.x, to.z - this.z)
+    if (far < 0.001) return
+    const step = Math.min(far, speed * delta)
+    this.face(Math.atan2(to.x - this.x, to.z - this.z), delta)
+    this.x += ((to.x - this.x) / far) * step
+    this.z += ((to.z - this.z) / far) * step
   }
 
   /** Follows its own way. False while something stops it. */
@@ -250,16 +287,8 @@ export class AukMind {
 
   /** Round and round the bay, for joy. */
   private swim(delta: number): void {
-    const round = Math.atan2((this.z - 42) / 5, this.x / 13) + delta * 0.45
-    const x = Math.cos(round) * 13
-    const z = 42 + Math.sin(round) * 5
-    const far = Math.hypot(x - this.x, z - this.z)
-    const step = Math.min(far, SWIMS * delta)
-    if (far > 0.001) {
-      this.face(Math.atan2(x - this.x, z - this.z), delta)
-      this.x += ((x - this.x) / far) * step
-      this.z += ((z - this.z) / far) * step
-    }
+    const round = Math.atan2((this.z - 42) / 6, this.x / 16) + delta * 0.45
+    this.paddle(delta, { x: Math.cos(round) * 16, z: 42 + Math.sin(round) * 6 }, SWIMS)
     this.walking = false
     this.held = false
     this.mood = this.time % 9 < 3 ? 'joyful' : 'curious'

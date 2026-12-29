@@ -100,13 +100,23 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 - Six moods: curious, brave, stuck, scared, cold, joyful. The **eyes, brows and body** tell you which, never words.
 - Follows an open hand held low over the mountain, by any way it can walk, and hurries if you get ahead. Only a really sudden hand frightens it. A hand that is busy with a power leads nowhere. *Asked for: "should follow the hand more easily"*
 
+## Skeggi
+
+![Skeggi scowling, and leaning on a hand while looking away](style/skeggi.jpg)
+
+- The old grump, wide and low, with frosted brows and a beard of straight icicles. Geiri runs to your hand; Skeggi turns its back. *Picture liked. Untried in the headset*
+- Never says what it feels. It shivers and says it is not cold; it leans on you and looks the other way. The eyes give it away.
+- Walks only while nobody is looking. Looking at it in the headset, or pointing at it on a screen, counts as watching. After about 30 seconds of being watched it gives in.
+- Uses Geiri's voice, much lower.
+- Still to come: the worrier (shorter neck than the picture), the dreamer, and the keeper with the egg (smaller egg, on its feet).
+
 ## Sound
 
 - **Music** is slow and spacious, with bowed lyre and nyckelharpa over a low drone. D minor while the winter holds, turning to D major when Geiri wakes. *Liked: "music is perfect"*
 - The music drops back when the storm rises.
 - **Room wind** is muffled, as if heard through walls. **Powers** sound from where they happen in the room.
 - **Geiri** only chirps, never words.
-- **The narrator** is a deep-voiced man with a Finnish accent, slow and unhurried. All 16 lines are recorded. *Chosen, untried in the headset* The game turns everything else down while they speak. Script: `docs/narrator-script.md`.
+- **The narrator** is a deep-voiced man with a Finnish accent, slow and unhurried. Chapter one's 16 lines are recorded; chapter two's 14 are captions for now. *Chosen, untried in the headset* The game turns everything else down while they speak. Script: `docs/narrator-script.md`.
 - Asking for more in the same style: "about 60 bpm, D minor, bowed lyre and nyckelharpa over a low drone, sparse plucked lyre, distant frame drum only now and then; tender, ancient, melancholy with a thread of hope; soft and spacious; begins and ends on the bare drone."
 - The untouched recordings and the full list of requests are in `sound-originals/` on this computer. That folder is not in the project's history, so back it up separately.
 
@@ -125,6 +135,19 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 - Geiri asks for help by looking at the trouble, then at you. The narrator helps after 20 seconds.
 - Geiri can never be lost or trapped for good.
 - **Next hook:** something calls back from the sea. *"Not the last, then."*
+
+**Chapter two: Skeggi**
+
+| Part | What happens | What helps |
+|---|---|---|
+| The ice | the sea gives back a block of ice, and winter returns | rub it |
+| The sulk | Skeggi freezes in the wind and denies it | raise a wall on the windy side |
+| The walk | it will not move while watched | look away |
+| The storm | the winter comes back | hold your hand beside Skeggi |
+| Spring | the beard melts, which is embarrassing | nothing |
+
+- Raised snow and ice now melt away in spring.
+- **Next hook:** *"Out beyond the bay, someone is counting."* That is the worrier.
 
 ## Words and names
 
@@ -151,6 +174,7 @@ What we have settled on, and why, so new things feel like they belong. Add to it
 
 Newest first.
 
+- **2026-12-28** Chapter two built, with a choice of chapter on the opening page. Not yet tried on the Quest.
 - **2026-12-26** An opening page with the hero picture. The story now waits for the first press, so the narrator's first words are heard.
 - **2026-12-26** The narrator's voice arrived: deep, determined, Finnish. Made a little louder and evened out for the game.
 - **2026-12-26** Tried again on the Quest: "she like it so far". Asked for: the bird should follow the hand more easily.

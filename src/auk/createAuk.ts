@@ -126,6 +126,17 @@ function flipperGeometry(): THREE.BufferGeometry {
   return paint(geometry, ({ y }) => (y < -0.285 ? SNOW : INK_WARM))
 }
 
+/** What makes one auk look unlike another. */
+export interface Build {
+  /** How much wider, taller and deeper than Geiri's body. */
+  readonly girth: readonly [number, number, number]
+  readonly head: { readonly size: number; readonly forward: number }
+  /** Frost on the brows, and icicles for a beard. */
+  readonly isBearded: boolean
+}
+export const GEIRI: Build = { girth: [1, 1, 1], head: { size: 1.3, forward: 0.005 }, isBearded: false }
+export const SKEGGI: Build = { girth: [1.52, 0.86, 1.36], head: { size: 1.3, forward: 0.1 }, isBearded: true }
+
 export interface Auk {
   /** Stands on y = 0, faces +z, about 1 unit tall. */
   readonly object: THREE.Group
@@ -133,10 +144,12 @@ export interface Auk {
   setPose(pose: Pose): void
   /** Turns the pupils: x right, y up, each -1 to 1. */
   lookEyes(x: number, y: number): void
+  /** How much of the icy beard is left, 1 to 0. */
+  setBeard(left: number): void
   dispose(): void
 }
 
-export function createAuk(): Auk {
+export function createAuk({ girth: [wide, high, deep], head, isBearded }: Build = GEIRI): Auk {
   const skin = createSkin()
   const shine = new THREE.MeshBasicMaterial({ vertexColors: true })
   const geometries: THREE.BufferGeometry[] = []
@@ -153,11 +166,12 @@ export function createAuk(): Auk {
   const bodySkin = createSkin(true)
   // One sun and one cold for the whole bird.
   bodySkin.uniforms = skin.uniforms
-  add(body, bodyGeometry(), bodySkin)
+  const torso = add(body, bodyGeometry(), bodySkin)
+  torso.scale.set(wide, high, deep)
 
   const tail = plain(new THREE.ConeGeometry(0.075, 0.17, 12), INK)
   tail.scale(1, 1, 0.4).rotateX(-2.15).translate(0, 0.075, -0.25)
-  add(body, tail)
+  add(body, tail).position.set(0, 0, -0.25 * (deep - 1))
 
   // Webbed feet stay on the ground while the body moves.
   for (const side of [-1, 1]) {
@@ -170,13 +184,14 @@ export function createAuk(): Auk {
     const foot = new THREE.ExtrudeGeometry(web, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.009, bevelSegments: 3 })
     foot.rotateX(Math.PI / 2).translate(0, 0.024, 0.1)
     const mesh = add(object, plain(foot, FOOT))
-    mesh.position.x = side * 0.1
+    mesh.position.set(side * 0.1 * wide, 0, 0.1 * (deep - 1))
+    mesh.scale.setScalar(isBearded ? 1.2 : 1)
     mesh.rotation.y = side * 0.22
   }
 
   const flippers = [-1, 1].map((side) => {
     const shoulder = new THREE.Group()
-    shoulder.position.set(side * 0.215, 0.45, -0.01)
+    shoulder.position.set(side * 0.215 * wide, 0.45 * high, -0.01)
     body.add(shoulder)
     add(shoulder, flipperGeometry())
     // A cut curl, like those carved in the cliffs.
@@ -188,9 +203,9 @@ export function createAuk(): Auk {
   })
 
   const neck = new THREE.Group()
-  neck.position.set(0, 0.52, 0.005)
+  neck.position.set(0, 0.52 * high, head.forward)
   // A big head on a small bird reads as young.
-  neck.scale.setScalar(1.3)
+  neck.scale.setScalar(head.size)
   body.add(neck)
   const skull = new THREE.SphereGeometry(0.182, 40, 32)
   skull.scale(1.02, 0.98, 0.97).translate(0, 0.1, 0)
@@ -238,12 +253,48 @@ export function createAuk(): Auk {
   add(beak, beakGeometry(false))
   const jaw = add(beak, beakGeometry(true))
 
+  const beard = new THREE.Group()
+  const brows: { readonly side: number; readonly brow: THREE.Group }[] = []
+  if (isBearded) {
+    for (const { side } of eyes) {
+      const brow = new THREE.Group()
+      brow.position.set(side * 0.092, 0.198, 0.135)
+      brow.rotation.set(-0.35, side * 0.42, side * 0.3)
+      neck.add(brow)
+      brows.push({ side, brow })
+      const ridge = new THREE.SphereGeometry(1, 20, 14)
+      ridge.scale(0.074, 0.021, 0.03)
+      add(brow, plain(ridge, SNOW))
+      // Frosted feathers stick out past the eye.
+      for (const [y, tilt, length] of [[0.004, 0.25, 0.075], [-0.006, -0.05, 0.06], [0.01, 0.6, 0.055]]) {
+        const tuft = new THREE.ConeGeometry(0.013, length, 8)
+        tuft.translate(0, length / 2, 0).rotateZ(-side * (Math.PI / 2 - tilt)).translate(side * 0.05, y, 0)
+        add(brow, plain(tuft, SNOW))
+      }
+    }
+    // Straight icicles, longest in the middle.
+    beard.position.set(0, 0.03, 0.12)
+    neck.add(beard)
+    for (const [row, count] of [[0, 9], [1, 6]]) {
+      for (let i = 0; i < count; i += 1) {
+        const across = (i / (count - 1)) * 2 - 1
+        const length = (row === 0 ? 0.17 : 0.12) * (1 - 0.5 * across * across) * (i % 2 === 0 ? 1 : 0.78)
+        const icicle = new THREE.ConeGeometry(0.021, length, 6)
+        const angle = across * (row === 0 ? 1.05 : 0.8)
+        icicle.rotateX(Math.PI).translate(0, -length / 2, 0)
+        const mesh = add(beard, plain(icicle, row === 0 ? FROST : SNOW))
+        mesh.position.set(Math.sin(angle) * 0.125, 0.012, Math.cos(angle) * 0.085 + row * 0.016)
+        mesh.rotation.x = -0.22
+      }
+    }
+  }
+
   return {
     object,
     skin,
     setPose(pose) {
-      const wide = 1 / Math.sqrt(pose.squash)
-      body.scale.set(wide, pose.squash, wide)
+      const spread = 1 / Math.sqrt(pose.squash)
+      body.scale.set(spread, pose.squash, spread)
       body.rotation.set(pose.lean, 0, pose.roll)
       object.children[0].position.y = pose.hop
       for (let i = 1; i < object.children.length; i += 1) object.children[i].position.y = pose.hop
@@ -255,10 +306,15 @@ export function createAuk(): Auk {
         lid.rotation.x = -1.2 + pose.lid * 2.65
         tilt.rotation.z = -side * pose.brow
       }
+      for (const { side, brow } of brows) brow.rotation.z = side * (0.12 - pose.brow * 0.65)
       jaw.rotation.x = pose.beakOpen
     },
     lookEyes(x, y) {
       for (const { pupil } of eyes) pupil.rotation.set(-y * 0.32, x * 0.36, 0)
+    },
+    setBeard(left) {
+      beard.visible = left > 0.02
+      beard.scale.set(1, Math.max(0.02, left), 1)
     },
     dispose() {
       for (const geometry of geometries) geometry.dispose()

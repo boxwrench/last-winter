@@ -8,7 +8,7 @@ A mixed-reality rescue game for Quest 3, in the browser. A small snowy mountain 
 
 ![The storm reaching down to a raised hand](docs/style/sky.jpg)
 
-The first chapter can be played from beginning to end: free the last great auk and see it home to the sea.
+Two chapters can be played from beginning to end. In the first you free Geiri, the last great auk, and see it home to the sea. In the second you win over Skeggi, who would rather you did not.
 
 Design: `docs/superpowers/specs/`. Some snow and rendering code began in SnowVR (MIT). Voice and picture credits are in `CREDITS.md`.
 

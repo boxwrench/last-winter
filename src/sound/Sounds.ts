@@ -102,12 +102,12 @@ export class Sounds {
   }
 
   /** Plays once, from `at` if given. Slightly higher or lower each time, so it never sounds stamped out. */
-  public play(name: Cue, at?: THREE.Vector3): void {
+  public play(name: Cue, at?: THREE.Vector3, pitch = 1): void {
     const buffer = this.ready.get(name)
     if (!buffer || this.isMuted || this.context.state !== 'running') return
     const source = this.context.createBufferSource()
     source.buffer = buffer
-    if (name !== 'music-awake') source.playbackRate.value = 0.94 + Math.random() * 0.12
+    if (name !== 'music-awake') source.playbackRate.value = pitch * (0.94 + Math.random() * 0.12)
     const gain = this.context.createGain()
     gain.gain.value = CUE_LEVEL[name]
     source.connect(gain)

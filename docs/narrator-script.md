@@ -1,6 +1,6 @@
 # The narrator's script
 
-Sixteen short recordings. Save each under the name shown, as mp3, ogg, wav or m4a, in `src/story/voice/`: for example `01-arrive.mp3`.
+Short recordings, one for each line. Chapter one is recorded; chapter two is new. Save each under the name shown, as mp3, ogg, wav or m4a, in `src/story/voice/`: for example `01-arrive.mp3`.
 The game finds them by itself. Any that are missing stay as captions only, so you can add them a few at a time.
 
 ## The voice
@@ -33,6 +33,27 @@ Lines ending in `-help` are heard only if someone has been stuck for a while.
 | `10-spring` | And the snow let go. Geiri is home. | Warm. The best news of the winter. |
 | `11-after` | Far out on the water, something calls back. Not the last, then. Not the last. | Surprise, then quiet joy. The second "Not the last" is softer. |
 
+### Chapter two: Skeggi
+
+Use the same voice and settings as chapter one (Muse, "Warrior 1").
+
+| File name | Words | How to say it |
+|---|---|---|
+| `12-floe` | Look. The sea is giving something back. And the cold comes with it. | "Look" and a pause. Wonder, then a shiver. |
+| `13-scowl` | There is a face in there, and it does not look pleased. | Dry. Trying not to laugh. |
+| `13-scowl-help` | Rub the ice away. It will not thank you. Do it anyway. | Close and kind. |
+| `14-grump` | Skeggi. The bearded one. Older than this winter, and crosser. | Introducing an old friend who is difficult. |
+| `15-sulk` | It says that it is not cold. It is very cold. | Two flat statements, with a pause between. |
+| `15-sulk-help` | See where the wind comes from. Pinch the snow there, and raise a wall. | Encouraging, a little secret. |
+| `16-room` | It says nothing. But it has moved over, to make room. | Soft. This is a big thing for Skeggi. |
+| `17-stroll` | It will not walk while you are watching. So do not watch. | Whispered, as if it might hear. |
+| `17-stroll-help` | Look away. Look at the window. Now, quietly, look back. | A game between two people. Leave a gap before "Now". |
+| `18-lean` | The winter has come back for them. Hold your hand beside the old one. | Low and serious. |
+| `18-lean-help` | Closer. Do not say anything. It would only deny it. | Very soft, with a smile. |
+| `19-both` | It leaned on your hand. Only a little. It will say that it was the wind. | Slow and warm. The heart of the chapter. |
+| `20-beard` | Spring took the ice from its beard. It would rather you did not mention it. | Dry again. |
+| `21-count` | Two, then. And out beyond the bay, someone is counting. | Content, then curious. |
+
 ## Saying the names
 
 They are Icelandic, so a Finnish storyteller may bend them a little. If the generator stumbles, type the spelling on the right instead.
@@ -43,6 +64,7 @@ They are Icelandic, so a Finnish storyteller may bend them a little. If the gene
 | Geirfuglasker | GAYR-fug-la-skehr | Geyr-fugla-sker |
 | Geiri | GAY-ree | Gay-ri |
 | geirfugl | GAYR-fugl | geyr-fugl |
+| Skeggi | SKEG-gee, with a hard g | Skeggi |
 | Gustur | GUS-tur | Gustur |
 | Hrím | HREEM | Hreem |
 

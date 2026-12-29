@@ -3,7 +3,7 @@ import script from '../../docs/narrator-script.md?raw'
 import { World } from '../world'
 import { LINES, type Stage } from './lines'
 import { type Facts, Story } from './story'
-import { LEGS } from './way'
+import { FLOE, JOINS, LEGS, STROLL, WINDWARD } from './way'
 
 const nothing: Facts = { rubbed: 0, held: false, arrived: false }
 const run = (story: Story, seconds: number, facts: Partial<Facts> = {}) => {
@@ -53,24 +53,34 @@ describe('how the story begins', () => {
 
 describe('the way home', () => {
   /** Runs the rules as the game does, without drawing. */
-  function play(world: World, seconds: number, help: Partial<Record<Stage, (world: World, t: number) => void>> = {}, hold: Stage[] = []) {
+  function play(world: World, seconds: number, help: Partial<Record<Stage, (world: World, t: number) => void>> = {}, hold: Stage[] = [], until: Stage | null = null, watched: (t: number) => boolean = () => false) {
     const dt = 1 / 30
-    for (let t = 0; t < seconds; t += dt) {
+    for (let t = 0; t < seconds && world.story.stage !== until; t += dt) {
       const { mind, field, story, storm } = world
       help[story.stage]?.(world, story.since)
       const { stage } = story
+      if (stage === 'scowl') world.elderRubbed = 4
       world.tell(dt, stage === 'glimmer' ? 4 : 0)
       world.shapes.step(dt)
       world.touches.step(dt)
       field.slide(dt)
       field.apply(world.shapes.active)
       field.touch(world.touches.now)
+      field.melt(world.touches.melted)
       storm.update(dt, story.callsStorm, storm.wind.clone().set(0, 0, 0))
       const hands = hold.includes(story.stage) ? [{ x: mind.x + 5, y: field.getHeight(mind.x, mind.z) + 5, z: mind.z + 3, speed: 0 }] : []
       if (!story.isFrozen) {
         mind.update(dt, {
-          hands, storm: storm.strength, cold: world.cold, leg: story.leg, swims: story.spring > 0.35,
+          hands, storm: storm.strength, cold: world.cold, leg: story.leg, swims: story.isHome && story.spring > 0.35, joins: JOINS[story.stage] ?? null,
           heightAt: (x, z) => field.getHeight(x, z), isWater: (x, z) => world.isWater(x, z), isDeep: (x, z) => world.isDeep(x, z),
+        })
+      }
+      const { elder } = world
+      if (story.chapter === 2) {
+        elder.update(dt, {
+          stage: story.stage, since: story.since, eye: { x: 0, z: 90 }, watched: watched(story.since),
+          hands: hold.includes(story.stage) ? [{ x: elder.x + 6, y: field.getHeight(elder.x, elder.z) + 5, z: elder.z + 3, speed: 0 }] : [],
+          heightAt: (x, z) => field.getHeight(x, z), raisedAt: (x, z) => field.getOffset(x, z), isWater: (x, z) => world.isWater(x, z),
         })
       }
     }
@@ -87,7 +97,7 @@ describe('the way home', () => {
   const calm: Stage[] = ['free', 'shelter']
 
   it('gets home with every power and a warm hand', () => {
-    const world = play(new World(), 150, all(), calm)
+    const world = play(new World(), 150, all(), calm, 'after')
     expect(world.story.stage).toBe('after')
     expect(world.mind.swimming).toBe(true)
     expect(world.storm.strength).toBe(0)
@@ -117,6 +127,69 @@ describe('the way home', () => {
     play(world, 12, {}, ['shelter'])
     expect(world.story.stage).toBe('home')
   })
+  const second = () => {
+    const world = new World()
+    world.startAgain(2)
+    return world
+  }
+  const wall = () => once((world) => { world.shapes.add({ x: FLOE.to.x + WINDWARD.x * 9, z: FLOE.to.z + WINDWARD.z * 9, heading: 0, length: 0, width: 15, height: 10, age: 0 }) })
+
+  it('goes on to Skeggi, and brings the old one home too', () => {
+    const world = play(new World(), 150, all(), calm, 'floe')
+    expect(Math.max(...world.field.raised)).toBeLessThan(1)
+    play(world, 160, { sulk: wall() }, ['lean'], 'count')
+    expect(world.story.stage).toBe('count')
+    expect(world.story.spring).toBe(1)
+    expect(world.elder.swimming && world.mind.swimming).toBe(true)
+    expect(world.storm.strength).toBe(0)
+  })
+  it('lets Skeggi sulk in the wind until there is a wall on the windy side', () => {
+    const world = play(second(), 70)
+    expect(world.story.stage).toBe('sulk')
+    expect(world.elder.grumble).toBe('freezing')
+    play(world, 6, { sulk: once((w) => { w.shapes.add({ x: 14, z: 30, heading: 0, length: 0, width: 12, height: 8, age: 0 }) }) })
+    expect(world.story.stage).toBe('sulk')
+    play(world, 8, { sulk: wall() }, [], 'room')
+    expect(world.story.stage).toBe('room')
+  })
+  it('keeps Geiri beside Skeggi', () => {
+    const world = play(second(), 60, { sulk: wall() }, [], 'stroll')
+    expect(Math.hypot(world.mind.x - world.elder.x, world.mind.z - world.elder.z)).toBeLessThan(15)
+  })
+  it('walks only while nobody is watching, but gives in in the end', () => {
+    const world = play(second(), 60, { sulk: wall() }, [], 'stroll')
+    play(world, 5, {}, [], null, () => true)
+    expect(world.elder.x).toBeCloseTo(FLOE.to.x, 0)
+    play(world, 2.5)
+    const { x } = world.elder
+    expect(x).toBeLessThan(FLOE.to.x - 2)
+    play(world, 3, {}, [], null, () => true)
+    expect(world.elder.x).toBeCloseTo(x, 0)
+    expect(world.elder.caught).toBe(1)
+    play(world, 60, {}, [], 'lean', () => true)
+    expect(world.story.stage).toBe('lean')
+    expect(Math.hypot(world.elder.x - STROLL.x, world.elder.z - STROLL.z)).toBeLessThan(3)
+  })
+  it('stays in the storm until a hand is held beside Skeggi', () => {
+    const world = play(second(), 120, { sulk: wall() })
+    expect(world.story.stage).toBe('lean')
+    expect(world.elder.held).toBe(false)
+    play(world, 5, {}, ['lean'])
+    expect(world.elder.grumble).toBe('leaning')
+    play(world, 5, {}, ['lean'])
+    expect(world.story.stage).toBe('both')
+  })
+  it.each([11, 2024, 77777])('never traps Skeggi behind piles of snow (%i)', (start) => {
+    let seed = start
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const world = play(second(), 60, { sulk: wall() }, [], 'stroll')
+    for (let i = 0; i < 9; i += 1) {
+      world.shapes.add({ x: -10 + random() * 44, z: 14 + random() * 24, heading: random() * 6, length: random() * 20, width: 12, height: 6 + random() * 8, age: 0 })
+      play(world, 0.5, {}, [], null, () => true)
+    }
+    play(world, 120, {}, ['lean'], 'count')
+    expect(world.story.stage).toBe('count')
+  }, 15000)
   it.each([7, 1907, 48271, 90001])('is never trapped for good by piles of snow (%i)', (start) => {
     let seed = start
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -128,7 +201,7 @@ describe('the way home', () => {
       if (random() < 0.4) world.touches.freeze(x, z)
       play(world, 0.7)
     }
-    play(world, 150, all(), calm)
+    play(world, 150, all(), calm, 'after')
     expect(world.story.stage).toBe('after')
   }, 15000)
 })
@@ -147,10 +220,11 @@ describe('snow at the mountain\'s foot', () => {
 })
 
 describe('the narrator', () => {
-  it('has a recording for every line, and no strays', () => {
+  it('has a recording for every line of chapter one, and no strays', () => {
     const recorded = Object.keys(import.meta.glob('./voice/*.mp3')).map((path) => path.replace('./voice/', '').replace('.mp3', '')).sort()
     const written = Object.values(LINES).flatMap(({ opens, help }) => (help ? [opens.id, help.id] : [opens.id])).sort()
-    expect(recorded).toEqual(written)
+    expect(written).toEqual(expect.arrayContaining(recorded))
+    expect(recorded).toEqual(expect.arrayContaining(written.filter((id) => Number.parseInt(id, 10) < 12)))
   })
 
   it('has every line in the script, word for word', () => {

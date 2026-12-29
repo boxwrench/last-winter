@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { easeInto, poseFor } from './mood'
+import { JOINS } from '../story/way'
 import type { World } from '../world'
 import { createIceBlock } from './createIceBlock'
 import { createAuk } from './createAuk'
@@ -42,7 +43,8 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     if (!table?.visible || delta <= 0) return
     s.time += delta
     const heightAt = (x: number, z: number) => field.getHeight(x, z)
-    const hands: { x: number; y: number; z: number; speed: number; busy: boolean }[] = []
+    const hands = world.fingers
+    hands.length = 0
     world.hands.forEach((hand, i) => {
       if (!hand.tracked) {
         s.was[i] = null
@@ -58,12 +60,16 @@ export function AukOnMountain({ world }: { readonly world: World }) {
       const tip = table.worldToLocal(s.tip.copy(hand.tip))
       const away = Math.min(...[s.hand, tip].map((spot) => Math.hypot(spot.x - mind.x, spot.y - (s.y ?? 0) - TALL * 0.55, spot.z - mind.z)))
       if (away < TALL * 1.15) rubbed += Math.min(speed * delta, 2.5)
+      const { elder } = world
+      const fromElder = Math.min(...[s.hand, tip].map((spot) => Math.hypot(spot.x - elder.x, spot.y - heightAt(elder.x, elder.z) - TALL * 0.5, spot.z - elder.z)))
+      if (fromElder < TALL * 1.3) world.elderRubbed += Math.min(speed * delta, 2.5)
     })
     // On a screen, the mouse on the snow stands in for a hand.
     if (hands.length === 0 && world.cursors[0].w > 0) {
       const { x, y: z } = world.cursors[0]
       hands.push({ x, y: heightAt(x, z) + 5, z, speed: 0, busy: world.cursors[0].w === 2 || world.isPainting })
       if (s.mouse && Math.hypot(x - mind.x, z - mind.z) < TALL * 1.3) rubbed += Math.min(Math.hypot(x - s.mouse.x, z - s.mouse.y), 2.5)
+      if (s.mouse && Math.hypot(x - world.elder.x, z - world.elder.z) < TALL * 1.4) world.elderRubbed += Math.min(Math.hypot(x - s.mouse.x, z - s.mouse.y), 2.5)
       s.mouse = (s.mouse ?? new THREE.Vector2()).set(x, z)
     }
     const wasFrozen = story.isFrozen
@@ -78,7 +84,7 @@ export function AukOnMountain({ world }: { readonly world: World }) {
     if (!story.isFrozen) {
       const { hops } = mind
       mind.update(delta, {
-        hands, storm: world.storm.strength, cold: world.cold, heightAt, leg: story.leg, swims: story.spring > 0.35,
+        hands, storm: world.storm.strength, cold: world.cold, heightAt, leg: story.leg, swims: story.isHome && story.spring > 0.35, joins: JOINS[story.stage] ?? null,
         isWater: (x, z) => world.isWater(x, z), isDeep: (x, z) => world.isDeep(x, z),
       })
       if (mind.hops !== hops) world.power.bursts.push({ at: holder.localToWorld(new THREE.Vector3(0, TALL * 0.4, 0)), normal: s.level, size: 0.5 })

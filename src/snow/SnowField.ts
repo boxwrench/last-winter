@@ -1,6 +1,6 @@
 import { CELL, crackDepth, crackFilled, edgeHolds, edgeInside, mountainHeight, POINTS, SEGMENTS, SIZE } from '../mountain/mountainMap'
 import { slideStep } from './slide'
-import { type Touch, touchFelt } from './touches'
+import { SOFTENS, type Touch, touchFelt } from './touches'
 import { shapeHeight, type SnowShape } from './snowShape'
 
 /**
@@ -81,6 +81,15 @@ export class SnowField {
           this.ice[i] = Math.max(this.ice[i], freeze * felt)
         }
       }
+    }
+  }
+
+  /** Spring: everything raised or frozen sinks away. */
+  public melt(amount: number): void {
+    if (amount <= 0) return
+    for (let i = 0; i < this.raised.length; i += 1) {
+      if (this.raised[i] > 0) this.raised[i] = Math.max(0, this.raised[i] - amount)
+      if (this.ice[i] > 0) this.ice[i] = Math.max(0, this.ice[i] - amount * SOFTENS)
     }
   }
 

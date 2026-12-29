@@ -7,6 +7,8 @@ import { levels } from './mix'
 import type { Sounds } from './Sounds'
 
 const AWAKE_TUNE = 38
+/** An old bird speaks low. */
+const OLD_VOICE = 0.52
 
 /** Listens to the world and gives it a voice. */
 export function Soundscape({ world, sounds, place }: {
@@ -16,7 +18,7 @@ export function Soundscape({ world, sounds, place }: {
 }) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
-  const s = useRef({ mood: world.mind.mood, frozen: true, raising: [false, false], thaw: 0, rub: 0, tune: 0, chirp: 5, stage: world.story.stage, line: '', calls: 0, hidden: false })
+  const s = useRef({ mood: world.mind.mood, frozen: true, raising: [false, false], thaw: 0, rub: 0, tune: 0, chirp: 5, stage: world.story.stage, line: '', calls: 0, hidden: false, elderFrozen: true, elderThaw: 0, grumble: world.elder.grumble, mutter: 6 })
   const v = useMemo(() => ({ eye: new THREE.Vector3(), ahead: new THREE.Vector3(), up: new THREE.Vector3(), at: new THREE.Vector3() }), [])
 
   useEffect(() => {
@@ -66,8 +68,8 @@ export function Soundscape({ world, sounds, place }: {
     })
 
     // The rubbing is heard while the ice is wearing away.
-    const worn = (story.thaw - now.thaw) / Math.max(delta, 0.001)
-    now.thaw = story.thaw
+    const worn = (story.thaw + story.elderThaw - now.thaw) / Math.max(delta, 0.001)
+    now.thaw = story.thaw + story.elderThaw
     now.rub += ((worn > 0.02 ? 1 : 0) - now.rub) * (1 - Math.exp(-delta * 12))
 
     now.tune = Math.max(0, now.tune - delta)
@@ -86,11 +88,11 @@ export function Soundscape({ world, sounds, place }: {
     }
     story.speaking = sounds.isSpeaking
     if (story.stage !== now.stage) {
-      if (story.stage === 'home') {
+      if (story.stage === 'home' || story.stage === 'both') {
         sounds.play('music-awake')
         now.tune = AWAKE_TUNE
       }
-      now.calls = story.stage === 'after' ? 3 : 0
+      now.calls = story.stage === 'after' || story.stage === 'count' ? 3 : 0
       now.stage = story.stage
     }
     // Somewhere out past the bay, another small voice.
@@ -99,6 +101,23 @@ export function Soundscape({ world, sounds, place }: {
       v.at.set(-60, 10, 230)
       sounds.play('chirp-curious', place.current?.localToWorld(v.at) ?? v.at)
     }
+
+    if (story.chapter === 2) {
+      const { elder } = world
+      if (now.elderFrozen && !story.isElderFrozen) {
+        sounds.play('shatter', onMountain(elder.x, elder.z))
+        now.mutter = 1.6
+      }
+      now.mutter -= delta
+      const changed = elder.grumble !== now.grumble
+      if (changed && elder.grumble === 'caught') sounds.play('chirp-scared', onMountain(elder.x, elder.z), OLD_VOICE)
+      else if (!story.isElderFrozen && now.mutter <= 0 && elder.grumble !== 'leaning') {
+        sounds.play(elder.grumble === 'afloat' ? 'chirp-happy' : 'chirp-curious', onMountain(elder.x, elder.z), OLD_VOICE)
+        now.mutter = 7 + Math.random() * 8
+      }
+      now.grumble = elder.grumble
+    }
+    now.elderFrozen = story.isElderFrozen || story.chapter === 1
 
     if (!story.isFrozen) {
       now.chirp -= delta
@@ -114,7 +133,7 @@ export function Soundscape({ world, sounds, place }: {
     now.mood = mind.mood
 
     sounds.setLevels(levels({
-      cold: world.cold, storm: storm.strength, blowing: power.charge[STORM_HAND], pulling: storm.sky.touch * (0.25 + 0.75 * storm.sky.pull), rubbing: now.rub, frozen: story.isFrozen || now.rub > 0.05,
+      cold: world.cold, storm: storm.strength, blowing: Math.max(power.charge[STORM_HAND], story.stage === 'sulk' ? 0.6 * (1 - world.elder.cover) : 0), pulling: storm.sky.touch * (0.25 + 0.75 * storm.sky.pull), rubbing: now.rub, frozen: story.isFrozen || story.isElderFrozen || now.rub > 0.05,
       awake: Math.min(1, now.tune / 3),
     }))
   })

@@ -3,6 +3,7 @@ import { useXR, useXRSessionModeSupported, XR } from '@react-three/xr'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { AukOnMountain } from './auk/AukOnMountain'
+import { ElderOnMountain } from './auk/ElderOnMountain'
 import { Clouds } from './cold/Clouds'
 import { ColdRoom } from './cold/ColdRoom'
 import { FrostOnTable } from './cold/FrostOnTable'
@@ -10,6 +11,7 @@ import { IceStaff } from './hands/IceStaff'
 import { HandMark } from './hands/HandMark'
 import { FrostHands } from './hands/FrostHands'
 import { FlowRibbons } from './room/FlowRibbons'
+import { LedgeWind } from './room/LedgeWind'
 import { Handles } from './room/Handles'
 import { PretendRoom } from './room/PretendRoom'
 import { RoomIce } from './room/RoomIce'
@@ -23,6 +25,7 @@ import { Sounds } from './sound/Sounds'
 import { Soundscape } from './sound/Soundscape'
 import { Caption } from './story/Caption'
 import { NAMES } from './story/names'
+import type { Chapter } from './story/story'
 import type { RunReport } from './xr/frameStats'
 import { xrStore } from './xr/store'
 
@@ -45,6 +48,8 @@ function Scene({ world, sounds, onReport }: {
       <group ref={place}>
         <Mountain world={world} />
         <AukOnMountain world={world} />
+        <ElderOnMountain world={world} />
+        <LedgeWind world={world} />
         <Caption world={world} />
         <FrostOnTable world={world} />
         {inHeadset && <><Stones world={world} /><Handles world={world} /></>}
@@ -63,6 +68,7 @@ export function App() {
     return made
   }, [])
   const [hasBegun, setHasBegun] = useState(false)
+  const [chapter, setChapter] = useState<Chapter>(1)
   const sounds = useMemo(() => new Sounds(), [])
   const [tool, setTool] = useState<Tool>('raise')
   const [isMuted, setIsMuted] = useState(false)
@@ -113,7 +119,7 @@ export function App() {
           <Scene world={world} sounds={sounds} onReport={setReport} />
         </XR>
       </Canvas>
-      {!hasBegun && <Opening canUseAr={canUseAr === true} isStarting={isStarting} onEnter={enter} onBegin={begin} />}
+      {!hasBegun && <Opening canUseAr={canUseAr === true} isStarting={isStarting} onEnter={enter} onBegin={begin} chapter={chapter} onChapter={(wanted) => { world.startAgain(wanted); setChapter(wanted) }} />}
       <div className="panel" inert={!hasBegun}>
         {canUseAr && hasBegun && <button id="enter" onClick={enter} disabled={isStarting}>{isStarting ? 'Starting…' : 'Put it on my table'}</button>}
         <div className="tools" role="group" aria-label="What touching the snow does">

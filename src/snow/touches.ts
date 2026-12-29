@@ -31,10 +31,18 @@ const BLOWS = 9
 const BLOW_RADIUS = 11
 const FREEZES_IN = 0.8
 const FREEZE_RADIUS = 15
+/** Units of snow that spring takes each second. */
+const MELTS = 0.7
+/** How fast ice softens, for each unit of snow that would melt. */
+export const SOFTENS = 0.12
 
 /** Wind and frost on the snow. Freezing spreads out from where it struck. */
 export class SnowTouches {
   public now: Touch[] = []
+  /** Raised snow and ice are melting away. */
+  public isThawing = false
+  /** Units melted this frame, everywhere. */
+  public melted = 0
   private waiting: Touch[] = []
   private readonly spreading: { x: number; z: number; age: number }[] = []
 
@@ -48,6 +56,7 @@ export class SnowTouches {
 
   /** Call once per frame, before applying `now` to both copies of the snow. */
   public step(delta: number): void {
+    this.melted = this.isThawing ? delta * MELTS : 0
     const next = this.waiting
     this.waiting = []
     for (const spread of this.spreading) {
@@ -65,6 +74,8 @@ export class SnowTouches {
   public clear(): void {
     this.now = []
     this.waiting = []
+    this.isThawing = false
+    this.melted = 0
     this.spreading.length = 0
   }
 }

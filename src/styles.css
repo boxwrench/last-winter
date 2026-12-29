@@ -25,5 +25,9 @@ canvas { touch-action: none; }
 .opening p { margin: 14px 0 26px; }
 .opening div { display: flex; flex-wrap: wrap; gap: 14px; }
 .opening button { min-height: 52px; padding: 8px 26px; border: 2px solid #cfe1e8; border-radius: 4px; background: #0d1a20c0; color: inherit; font: inherit; cursor: pointer; }
-.opening button:first-child { background: #cfe1e8; color: #0d1a20; font-weight: bold; }
+.opening .start button:first-child, .opening .chapters button[aria-pressed='true'] { background: #cfe1e8; color: #0d1a20; font-weight: bold; }
 .opening :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.opening .chapters { gap: 0; margin-bottom: 14px; }
+.opening .chapters button { min-height: 44px; padding: 4px 20px; border-radius: 0; margin-left: -2px; }
+.opening .chapters button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.opening .chapters button:last-child { border-radius: 0 4px 4px 0; }

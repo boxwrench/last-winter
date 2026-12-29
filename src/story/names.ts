@@ -6,6 +6,8 @@ export const NAMES = {
   /** Geirfugl is Icelandic for the great auk; Geiri is what you might call a small one. */
   bird: 'Geiri',
   kind: 'geirfugl',
+  /** An old name: the bearded one. */
+  elder: 'Skeggi',
   /** Great Auk Skerry, a real island of the auks that sank into the sea in 1830. */
   mountain: 'Geirfuglasker',
   /** The great winter of the myths. */

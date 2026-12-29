@@ -1,6 +1,7 @@
 import { NAMES } from './names'
 
 export type Stage = 'arrive' | 'glimmer' | 'waking' | 'free' | 'gap' | 'drift' | 'water' | 'shelter' | 'home' | 'spring' | 'after'
+  | 'floe' | 'scowl' | 'grump' | 'sulk' | 'room' | 'stroll' | 'lean' | 'both' | 'beard' | 'count'
 
 export interface Line {
   /** Also the name of the narrator's recording: src/story/voice/<id>.mp3 */
@@ -36,4 +37,27 @@ export const LINES: Record<Stage, { readonly opens: Line; readonly help?: Line }
   home: { opens: { id: '09-home', words: 'One small bird, and one warm hand.\nThe winter had no answer to that.' } },
   spring: { opens: { id: '10-spring', words: `And the snow let go.\n${NAMES.bird} is home.` } },
   after: { opens: { id: '11-after', words: 'Far out on the water, something calls back.\nNot the last, then. Not the last.' } },
+  // Chapter two
+  floe: { opens: { id: '12-floe', words: 'Look. The sea is giving something back.\nAnd the cold comes with it.' } },
+  scowl: {
+    opens: { id: '13-scowl', words: 'There is a face in there,\nand it does not look pleased.' },
+    help: { id: '13-scowl-help', words: 'Rub the ice away.\nIt will not thank you. Do it anyway.' },
+  },
+  grump: { opens: { id: '14-grump', words: `${NAMES.elder}. The bearded one.\nOlder than this winter, and crosser.` } },
+  sulk: {
+    opens: { id: '15-sulk', words: 'It says that it is not cold.\nIt is very cold.' },
+    help: { id: '15-sulk-help', words: 'See where the wind comes from.\nPinch the snow there, and raise a wall.' },
+  },
+  room: { opens: { id: '16-room', words: 'It says nothing.\nBut it has moved over, to make room.' } },
+  stroll: {
+    opens: { id: '17-stroll', words: 'It will not walk while you are watching.\nSo do not watch.' },
+    help: { id: '17-stroll-help', words: 'Look away. Look at the window.\nNow, quietly, look back.' },
+  },
+  lean: {
+    opens: { id: '18-lean', words: 'The winter has come back for them.\nHold your hand beside the old one.' },
+    help: { id: '18-lean-help', words: 'Closer. Do not say anything.\nIt would only deny it.' },
+  },
+  both: { opens: { id: '19-both', words: 'It leaned on your hand. Only a little.\nIt will say that it was the wind.' } },
+  beard: { opens: { id: '20-beard', words: 'Spring took the ice from its beard.\nIt would rather you did not mention it.' } },
+  count: { opens: { id: '21-count', words: 'Two, then. And out beyond the bay,\nsomeone is counting.' } },
 }
